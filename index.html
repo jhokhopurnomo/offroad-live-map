@@ -121,10 +121,21 @@ let activeCategory=(['extreme','fun4x4','fun4x2','vvip'].includes(localStorage.g
 let startFinish=[112.6469384501407, -8.024097582136317],startFinishMarker=null,editState=null;
 let pendingRoutes={extreme:null,fun4x4:null,fun4x2:null,vvip:null},pendingSources={extreme:null,fun4x4:null,fun4x2:null,vvip:null};
 function categoryCoords(cat){return routeDataByCategory[cat]||routeDataByCategory.extreme;}
-function routeBearing(a,b){const rad=Math.PI/180,lat1=a[1]*rad,lat2=b[1]*rad,dlon=(b[0]-a[0])*rad;const y=Math.sin(dlon)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dlon);return (Math.atan2(y,x)*180/Math.PI+360)%360;}
 function addRouteDirectionArrows(cat,coords){
-  const group=L.layerGroup(),step=Math.max(7,Math.floor(coords.length/16));
-  for(let i=2;i<coords.length-1;i+=step){const a=coords[i],b=coords[i+1];if(!a||!b)continue;const bearing=routeBearing(a,b);const icon=L.divIcon({className:'route-direction-icon',html:`<div style="color:${routeColors[cat]};transform:rotate(${bearing}deg);font-size:19px;line-height:18px;text-shadow:0 1px 3px #000,0 0 3px #fff">➤</div>`,iconSize:[20,20],iconAnchor:[10,10]});L.marker([a[1],a[0]],{icon,interactive:false,keyboard:false,zIndexOffset:500}).addTo(group);}
+  // Hitung arah berdasarkan posisi layar dari dua koordinat berurutan.
+  // Simbol ➤ secara default menghadap ke kanan (timur), sehingga sudut
+  // dihitung langsung dalam koordinat piksel peta agar tidak terbalik 90 derajat.
+  const group=L.layerGroup(),step=Math.max(7,Math.floor(coords.length/16)),zoom=map.getZoom();
+  for(let i=1;i<coords.length-1;i+=step){
+    const a=coords[i],b=coords[i+1];if(!a||!b)continue;
+    const pa=map.project([a[1],a[0]],zoom),pb=map.project([b[1],b[0]],zoom);
+    const dx=pb.x-pa.x,dy=pb.y-pa.y;
+    if(Math.hypot(dx,dy)<3)continue;
+    const angle=Math.atan2(dy,dx)*180/Math.PI;
+    const mid=map.unproject(L.point((pa.x+pb.x)/2,(pa.y+pb.y)/2),zoom);
+    const icon=L.divIcon({className:'route-direction-icon',html:`<div style="color:${routeColors[cat]};transform:rotate(${angle}deg);transform-origin:50% 50%;font-size:20px;line-height:20px;font-weight:900;text-shadow:0 1px 3px #000,0 0 3px #fff">➤</div>`,iconSize:[22,22],iconAnchor:[11,11]});
+    L.marker(mid,{icon,interactive:false,keyboard:false,zIndexOffset:500}).addTo(group);
+  }
   group.addTo(map);routeArrowLayers[cat]=group;
 }
 let mapRouteMode='public',committeeRouteFilter='all';
