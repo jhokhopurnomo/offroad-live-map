@@ -61,6 +61,19 @@
   .btn{font-size:6px;padding:5px 6px}
   .foot{font-size:5px}
 }
+
+/* Mobile: tampilkan semua tombol navigasi dalam beberapa baris tanpa scroll; layar peta tetap luas. */
+@media(max-width:600px){
+  .bar{display:flex;flex-wrap:wrap;overflow:visible;justify-content:center;gap:4px;padding:5px 4px;}
+  .bar .btn{flex:1 1 calc(25% - 5px);min-width:calc(25% - 5px);max-width:none;white-space:normal;text-align:center;font-size:9px;padding:7px 3px;min-height:31px;line-height:1.15;}
+  #fullscreenBtn{flex-basis:100%;font-size:10px;padding:8px 5px;min-height:34px;}
+  .foot{padding:2px;font-size:6px;}
+  #map{min-height:120px;}
+}
+@media(max-width:380px){
+  .bar .btn{flex-basis:calc(33.333% - 4px);min-width:calc(33.333% - 4px);font-size:8px;padding:6px 2px;}
+  #fullscreenBtn{flex-basis:100%;font-size:9px;}
+}
 </style></head><body><div id="app">
 <header class="top"><div><h1>🚙 OFFROAD NAPAK TILAS HAMID RUSDI</h1><p>LIVE GPS • 4 JALUR • JEEP MONITORING</p></div><div class="top-actions"><button class="btn green header-login" id="headerLoginBtn" onclick="openJeep()">🔐 LOGIN</button><span class="pill" id="connection">BELUM LOGIN</span></div></header>
 <section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">🚨 PERINGATAN! ANDA KELUAR JALUR! SEGERA KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="map"></div>
@@ -131,7 +144,7 @@ function addRouteKmMarkers(cat,coords){
     const seg=a.distanceTo(b);if(!Number.isFinite(seg)||seg<=0)continue;
     while(total+seg>=nextKm){
       const t=(nextKm-total)/seg,pt=L.latLng(a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t);
-      const icon=L.divIcon({className:'',html:`<div style="background:${routeColors[cat]};color:#fff;border:2px solid white;border-radius:12px;padding:3px 7px;font-size:11px;font-weight:900;box-shadow:0 1px 5px #000">${(nextKm/1000).toFixed(0)} KM</div>`,iconSize:[48,24],iconAnchor:[24,12]});
+      const icon=L.divIcon({className:'',html:`<div style="background:${routeColors[cat]};color:#fff;border:2px solid white;border-radius:12px;padding:2px 4px;font-size:8px;font-weight:800;box-shadow:0 1px 4px #000">${(nextKm/1000).toFixed(0)} KM</div>`,iconSize:[34,18],iconAnchor:[17,9]});
       L.marker(pt,{icon,interactive:false,keyboard:false,zIndexOffset:650}).addTo(group);nextKm+=1000;
     }
     total+=seg;
