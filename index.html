@@ -131,7 +131,7 @@ function addRouteDirectionArrows(cat,coords){
     const pa=map.project([a[1],a[0]],zoom),pb=map.project([b[1],b[0]],zoom);
     const dx=pb.x-pa.x,dy=pb.y-pa.y;
     if(Math.hypot(dx,dy)<3)continue;
-    const angle=Math.atan2(dy,dx)*180/Math.PI;
+    const angle=Math.atan2(dy,dx)*180/Math.PI+180; // Koreksi: seluruh arah panah dibalik agar mengikuti arah perjalanan lapangan
     const mid=map.unproject(L.point((pa.x+pb.x)/2,(pa.y+pb.y)/2),zoom);
     const icon=L.divIcon({className:'route-direction-icon',html:`<div style="color:${routeColors[cat]};transform:rotate(${angle}deg);transform-origin:50% 50%;font-size:20px;line-height:20px;font-weight:900;text-shadow:0 1px 3px #000,0 0 3px #fff">➤</div>`,iconSize:[22,22],iconAnchor:[11,11]});
     L.marker(mid,{icon,interactive:false,keyboard:false,zIndexOffset:500}).addTo(group);
