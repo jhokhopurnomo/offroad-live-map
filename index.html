@@ -30,9 +30,13 @@
   .btn{font-size:7px;padding:7px 6px}
   .stats strong{font-size:9px}
 }
+
+.offtrack-warning{background:#a51d25;color:#fff;text-align:center;font-size:12px;font-weight:900;letter-spacing:.3px;padding:9px 8px;z-index:1100;animation:offtrackPulse 1s infinite alternate}
+@keyframes offtrackPulse{from{background:#8e151c}to{background:#d12a32}}
+@media(max-width:600px){.offtrack-warning{font-size:10px;padding:7px 5px}}
 </style></head><body><div id="app">
 <header class="top"><div><h1>🚙 OFFROAD NAPAK TILAS HAMID RUSDI</h1><p>LIVE GPS • 4 JALUR • JEEP MONITORING</p></div><span class="pill" id="connection">BELUM LOGIN</span></header>
-<section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="map"></div>
+<section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">⚠️ ANDA KELUAR DARI JALUR! KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="map"></div>
 <div id="committeeRouteControl" class="committee-route-control hidden">
   <label for="committeeRouteSelect">PANTAU JALUR</label>
   <select id="committeeRouteSelect" onchange="selectCommitteeRoute(this.value)">
@@ -132,11 +136,33 @@ function labelsForRoute(cat){return ({extreme:'EXTREME',fun4x4:'FUN 4X4',fun4x2:
 
 renderAllRoutes(true);
 
-let app,auth,db,user=null,role=null,watchId=null,currentPosition=null,vehicleMarker=null,accuracyCircle=null,follow=false,placing=false,liveMarkers={},pointMarkers={},panitiaMarkers={};let jeepCategory=(['extreme','fun4x4','fun4x2','vvip'].includes(localStorage.getItem('offroadCategory'))?localStorage.getItem('offroadCategory'):'extreme');const $=id=>document.getElementById(id);const isCommittee=()=>!!user&&(user.uid===ADMIN_UID||user.uid===COMMITTEE_UID);function show(id){hidePanels();$(id).classList.remove('hidden')}function hidePanels(){['jeepPanel','committeePanel','adminPanel','routePanel'].forEach(id=>$(id).classList.add('hidden'))}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let app,auth,db,user=null,role=null,watchId=null,currentPosition=null,vehicleMarker=null,accuracyCircle=null,follow=false,placing=false,liveMarkers={},pointMarkers={},panitiaMarkers={};let offTrackCount=0,offTrackAlarmActive=false,lastAlarmAt=0;let jeepCategory=(['extreme','fun4x4','fun4x2','vvip'].includes(localStorage.getItem('offroadCategory'))?localStorage.getItem('offroadCategory'):'extreme');const $=id=>document.getElementById(id);const isCommittee=()=>!!user&&(user.uid===ADMIN_UID||user.uid===COMMITTEE_UID);function show(id){hidePanels();$(id).classList.remove('hidden')}function hidePanels(){['jeepPanel','committeePanel','adminPanel','routePanel'].forEach(id=>$(id).classList.add('hidden'))}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 try{app=firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database();auth.onAuthStateChanged(async u=>{user=u;if(!u){role=null;mapRouteMode='public';renderAllRoutes(false);$('connection').textContent='BELUM LOGIN';return;}if(isCommittee()){role='committee';mapRouteMode='committee';committeeRouteFilter='all';$('committeeRouteControl').classList.remove('hidden');$('committeeRouteSelect').value='all';$('connection').textContent='ONLINE • PANITIA';subscribeCommon();subscribeCommittee();}else if(u.isAnonymous&&localStorage.getItem('offroadJeepName')){role='jeep';jeepCategory=(['extreme','fun4x4','fun4x2','vvip'].includes(localStorage.getItem('offroadCategory'))?localStorage.getItem('offroadCategory'):'extreme');activeCategory=jeepCategory;mapRouteMode='jeep';$('connection').textContent='ONLINE • JEEP';subscribeCommon();}else{role=null;mapRouteMode='public';$('connection').textContent='BELUM LOGIN';subscribeCommon();}renderAllRoutes(false);});}catch(e){console.error(e);alert('Firebase gagal diinisialisasi: '+e.message)}
-function openJeep(){$('jeepName').value=localStorage.getItem('offroadJeepName')||'';$('jeepCategory').value=jeepCategory;show('jeepPanel')}function openCommittee(){show('committeePanel')}async function joinJeep(){const name=$('jeepName').value.trim(),category=$('jeepCategory').value;if(!name)return alert('Isi nama dan nomor Jeep.');try{if(!auth.currentUser)await auth.signInAnonymously();if(isCommittee())return alert('Akun ini terdaftar sebagai panitia, bukan peserta Jeep.');role='jeep';jeepCategory=category;activeCategory=category;renderAllRoutes(false);localStorage.setItem('offroadJeepName',name);localStorage.setItem('offroadCategory',category);hidePanels();startGPS();$('connection').textContent='ONLINE • '+name+' • '+category.toUpperCase();if(currentPosition)await db.ref('jeeps/'+user.uid+'/category').set(category);alert('Mode Jeep aktif pada jalur '+category.toUpperCase()+'.')}catch(e){alert('Gagal masuk mode Jeep: '+e.message)}}async function loginCommittee(){const email=$('committeeEmail').value.trim(),password=$('committeePassword').value;if(!email||!password)return alert('Isi email dan password.');try{await auth.signInWithEmailAndPassword(email,password);if(!isCommittee()){await auth.signOut();return alert('Akun berhasil login, tetapi UID belum diizinkan sebagai panitia di Rules.');}role='committee';mapRouteMode='committee';committeeRouteFilter='all';$('committeeRouteControl').classList.remove('hidden');$('committeeRouteSelect').value='all';renderAllRoutes(false);hidePanels();startGPS();$('connection').textContent='ONLINE • PANITIA';alert('Login panitia berhasil.')}catch(e){alert('Login gagal: '+e.message)}}
+function openJeep(){$('jeepName').value=localStorage.getItem('offroadJeepName')||'';$('jeepCategory').value=jeepCategory;show('jeepPanel')}function openCommittee(){show('committeePanel')}async function joinJeep(){const name=$('jeepName').value.trim(),category=$('jeepCategory').value;if(!name)return alert('Isi nama dan nomor Jeep.');try{if(!auth.currentUser)await auth.signInAnonymously();if(isCommittee())return alert('Akun ini terdaftar sebagai panitia, bukan peserta Jeep.');role='jeep';jeepCategory=category;activeCategory=category;renderAllRoutes(false);localStorage.setItem('offroadJeepName',name);localStorage.setItem('offroadCategory',category);hidePanels();startGPS();$('connection').textContent='ONLINE • '+name+' • '+category.toUpperCase();alert('Mode Jeep aktif pada jalur '+category.toUpperCase()+'.')}catch(e){alert('Gagal masuk mode Jeep: '+e.message)}}async function loginCommittee(){const email=$('committeeEmail').value.trim(),password=$('committeePassword').value;if(!email||!password)return alert('Isi email dan password.');try{await auth.signInWithEmailAndPassword(email,password);if(!isCommittee()){await auth.signOut();return alert('Akun berhasil login, tetapi UID belum diizinkan sebagai panitia di Rules.');}role='committee';mapRouteMode='committee';committeeRouteFilter='all';$('committeeRouteControl').classList.remove('hidden');$('committeeRouteSelect').value='all';renderAllRoutes(false);hidePanels();startGPS();$('connection').textContent='ONLINE • PANITIA';alert('Login panitia berhasil.')}catch(e){alert('Login gagal: '+e.message)}}
 function subscribeCommon(){subscribeMultiRoutes();db.ref('obstacles').on('value',s=>{Object.values(pointMarkers).forEach(m=>map.removeLayer(m));pointMarkers={};Object.entries(s.val()||{}).forEach(([id,p])=>{if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng))return;const marker=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="point-label">'+esc(p.label||p.name||p.type)+'</div>',iconSize:null})}).addTo(map).bindPopup('<b>'+esc(p.label||p.name)+'</b><br>'+esc(p.type)+'<br>'+esc(p.note||''));if(isCommittee())marker.on('contextmenu',()=>{if(confirm('Hapus titik '+(p.label||p.name)+'?'))db.ref('obstacles/'+id).remove();});pointMarkers[id]=marker;});});db.ref('panitia').on('value',s=>{Object.entries(s.val()||{}).forEach(([id,p])=>{if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng))return;if(!panitiaMarkers[id])panitiaMarkers[id]=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="jeep-label">🛡️ PANITIA</div>',iconSize:null})}).addTo(map);panitiaMarkers[id].setLatLng([p.lat,p.lng]);});});}
-function subscribeCommittee(){db.ref('jeeps').on('value',s=>{const data=s.val()||{};Object.entries(liveMarkers).forEach(([id,m])=>{if(!data[id]){map.removeLayer(m);delete liveMarkers[id];}});Object.entries(data).forEach(([id,v])=>{if(!Number.isFinite(v.lat)||!Number.isFinite(v.lng))return;const label=(v.jeepName||'JEEP')+' • '+String(v.category||'extreme').toUpperCase()+' • '+Number(v.speed||0).toFixed(1)+' km/j';const showThisJeep=committeeRouteFilter==='all'||String(v.category||'extreme')===committeeRouteFilter;if(!liveMarkers[id])liveMarkers[id]=L.marker([v.lat,v.lng],{icon:L.divIcon({className:'',html:'<div class="vehicle">🚙</div>',iconSize:[36,36],iconAnchor:[18,18]})});if(showThisJeep&&!map.hasLayer(liveMarkers[id]))liveMarkers[id].addTo(map);if(!showThisJeep&&map.hasLayer(liveMarkers[id]))map.removeLayer(liveMarkers[id]);liveMarkers[id].setLatLng([v.lat,v.lng]).bindTooltip(label,{permanent:true,direction:'top',offset:[0,-16]});});});}
+function subscribeCommittee(){
+  db.ref('jeeps').on('value',s=>{
+    const data=s.val()||{},now=Date.now();
+    Object.entries(liveMarkers).forEach(([id,m])=>{
+      const v=data[id],fresh=v&&Number.isFinite(v.updatedAt)&&(now-v.updatedAt)<=45000;
+      if(!v||v.status!=='online'||!fresh||!Number.isFinite(v.lat)||!Number.isFinite(v.lng)){
+        if(map.hasLayer(m))map.removeLayer(m);
+        delete liveMarkers[id];
+      }
+    });
+    Object.entries(data).forEach(([id,v])=>{
+      const fresh=Number.isFinite(v.updatedAt)&&(now-v.updatedAt)<=45000;
+      if(v.status!=='online'||!fresh||!Number.isFinite(v.lat)||!Number.isFinite(v.lng))return;
+      const label=(v.jeepName||'JEEP')+' • '+String(v.category||'extreme').toUpperCase()+' • '+Number(v.speed||0).toFixed(1)+' km/j';
+      const showThisJeep=committeeRouteFilter==='all'||String(v.category||'extreme')===committeeRouteFilter;
+      if(!liveMarkers[id])liveMarkers[id]=L.marker([v.lat,v.lng],{icon:L.divIcon({className:'',html:'<div class="vehicle">🚙</div>',iconSize:[36,36],iconAnchor:[18,18]})});
+      if(showThisJeep&&!map.hasLayer(liveMarkers[id]))liveMarkers[id].addTo(map);
+      if(!showThisJeep&&map.hasLayer(liveMarkers[id]))map.removeLayer(liveMarkers[id]);
+      liveMarkers[id].setLatLng([v.lat,v.lng]).bindTooltip(label,{permanent:true,direction:'top',offset:[0,-16]});
+    });
+  });
+}
+
 function validateRouteCoords(a){if(!Array.isArray(a)||a.length<2)throw new Error('Rute minimal dua titik.');if(a.length>5000)throw new Error('Maksimal 5.000 titik.');for(const p of a){if(!Array.isArray(p)||p.length<2||!Number.isFinite(Number(p[0]))||!Number.isFinite(Number(p[1]))||Math.abs(Number(p[0]))>180||Math.abs(Number(p[1]))>90)throw new Error('Koordinat tidak valid.');}}
 function subscribeMultiRoutes(){['extreme','fun4x4','fun4x2','vvip'].forEach(cat=>db.ref('settings/routes/'+cat).on('value',s=>{const v=s.val();if(!v||!Array.isArray(v.coordinates)||v.coordinates.length<2)return;try{validateRouteCoords(v.coordinates);routeDataByCategory[cat]=v.coordinates.map(p=>[Number(p[0]),Number(p[1])]);routeVersion[cat]=Number(v.version||1);routeSource[cat]=v.source||'Firebase';renderAllRoutes(false);}catch(e){console.warn('Rute '+cat+' tidak valid:',e.message);}}));}
 function openRouteManager(){if(!isCommittee())return alert('Pengelolaan rute hanya untuk admin/panitia.');show('routePanel');refreshRoutePanel();}
@@ -155,10 +181,73 @@ function saveRouteEdit(){if(!editState)return alert('Mulai edit terlebih dahulu.
 function discardRouteChange(){const c=$('manageCategory').value;pendingRoutes[c]=null;pendingSources[c]=null;if(window.routePendingLayer){map.removeLayer(window.routePendingLayer);window.routePendingLayer=null;}$('routePendingInfo').textContent='Pratinjau '+c.toUpperCase()+' dibuang.';}
 async function applyRouteChange(){if(!isCommittee())return alert('Akses ditolak.');const c=$('manageCategory').value,p=pendingRoutes[c];if(!p)return alert('Belum ada pratinjau.');try{validateRouteCoords(p);if(!confirm('Terapkan rute '+c.toUpperCase()+'?'))return;const old=categoryCoords(c),now=Date.now(),ver=(routeVersion[c]||1)+1;await db.ref('settings/routeHistory/'+c+'/'+now).set({version:routeVersion[c],coordinates:old,source:routeSource[c],savedAt:now,savedBy:user.uid});await db.ref('settings/routes/'+c).set({name:'Rute '+c.toUpperCase(),version:ver,coordinates:p,source:pendingSources[c]||'edit',updatedAt:now,updatedBy:user.uid,status:'active'});routeDataByCategory[c]=p.map(v=>v.slice());routeVersion[c]=ver;routeSource[c]=pendingSources[c]||'edit';pendingRoutes[c]=null;pendingSources[c]=null;if(window.routePendingLayer){map.removeLayer(window.routePendingLayer);window.routePendingLayer=null;}renderAllRoutes(true);refreshRoutePanel();$('routePendingInfo').textContent='Rute '+c.toUpperCase()+' berhasil diterapkan, versi '+ver+'.';alert('Rute '+c.toUpperCase()+' berhasil disimpan.');}catch(e){alert('Gagal menyimpan rute. Periksa Firebase Rules settings/routes dan settings/routeHistory. '+e.message);}}
 
-function startGPS(){if(!navigator.geolocation)return alert('GPS tidak didukung perangkat.');if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(async pos=>{const c=pos.coords,lat=c.latitude,lng=c.longitude;currentPosition={lat,lng};$('gps').textContent='AKTIF';const dist=distanceToRoute(lat,lng,role==='jeep'?jeepCategory:activeCategory);$('distance').textContent=Math.round(dist)+' m';$('track').textContent=(role==='jeep'?jeepCategory.toUpperCase()+' • ':'')+(dist<=50?'ON TRACK':'OFF TRACK');$('track').style.color=dist<=50?'#3ee68b':'#ff4444';$('speed').textContent=((c.speed||0)*3.6).toFixed(1)+' km/h';if(!vehicleMarker)vehicleMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="vehicle">🚙</div>',iconSize:[36,36],iconAnchor:[18,18]})}).addTo(map);else vehicleMarker.setLatLng([lat,lng]);if(!accuracyCircle)accuracyCircle=L.circle([lat,lng],{radius:c.accuracy||10,color:'#1685ff',fillOpacity:.08}).addTo(map);else{accuracyCircle.setLatLng([lat,lng]);accuracyCircle.setRadius(c.accuracy||10)}if(user){const payload={lat,lng,speed:Number(((c.speed||0)*3.6).toFixed(1)),accuracy:c.accuracy||0,updatedAt:Date.now(),status:'online'};try{if(role==='committee')await db.ref('panitia/'+user.uid).update({...payload,displayName:'PANITIA'});else await db.ref('jeeps/'+user.uid).update({...payload,jeepName:localStorage.getItem('offroadJeepName')||'JEEP',category:jeepCategory});}catch(e){console.warn('GPS belum tersimpan ke Firebase:',e.message)}}if(follow)map.setView([lat,lng],17);},err=>{$('gps').textContent='GPS ERROR';console.warn(err);},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});}
+function playOffTrackAlarm(){
+  const now=Date.now();
+  if(now-lastAlarmAt<12000)return;
+  lastAlarmAt=now;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(AudioCtx){
+      const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sine';osc.frequency.value=880;gain.gain.value=0.12;
+      osc.connect(gain);gain.connect(ctx.destination);osc.start();
+      setTimeout(()=>{try{osc.stop();ctx.close()}catch(e){}},450);
+    }
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate([250,120,250]);
+}
+function updateOffTrackWarning(distance){
+  if(role!=='jeep')return;
+  const banner=$('offTrackWarning');
+  if(distance>50){
+    offTrackCount++;
+    if(banner){$('offTrackDistance').textContent=' • '+Math.round(distance)+' M';if(offTrackCount>=3)banner.classList.remove('hidden');}
+    if(offTrackCount>=3&&!offTrackAlarmActive){offTrackAlarmActive=true;playOffTrackAlarm();}
+    else if(offTrackCount>=3)playOffTrackAlarm();
+  }else{
+    offTrackCount=0;offTrackAlarmActive=false;
+    if(banner)banner.classList.add('hidden');
+  }
+}
+function startGPS(){
+  if(!navigator.geolocation)return alert('GPS tidak didukung perangkat.');
+  if(watchId!==null)return;
+  $('gps').textContent='MENCARI GPS...';
+  watchId=navigator.geolocation.watchPosition(async pos=>{
+    const c=pos.coords,lat=c.latitude,lng=c.longitude;
+    currentPosition={lat,lng};
+    $('gps').textContent='AKTIF';
+    const dist=distanceToRoute(lat,lng,role==='jeep'?jeepCategory:activeCategory);
+    $('distance').textContent=Math.round(dist)+' m';
+    $('track').textContent=(role==='jeep'?jeepCategory.toUpperCase()+' • ':'')+(dist<=50?'ON TRACK':'OFF TRACK');
+    $('track').style.color=dist<=50?'#3ee68b':'#ff4444';
+    $('speed').textContent=((c.speed||0)*3.6).toFixed(1)+' km/h';
+    if(role==='jeep')updateOffTrackWarning(dist);
+    if(!vehicleMarker)vehicleMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="vehicle">🚙</div>',iconSize:[36,36],iconAnchor:[18,18]})}).addTo(map);
+    else vehicleMarker.setLatLng([lat,lng]);
+    if(!accuracyCircle)accuracyCircle=L.circle([lat,lng],{radius:c.accuracy||10,color:'#1685ff',fillOpacity:.08}).addTo(map);
+    else{accuracyCircle.setLatLng([lat,lng]);accuracyCircle.setRadius(c.accuracy||10)}
+    if(user){
+      const payload={lat,lng,speed:Number(((c.speed||0)*3.6).toFixed(1)),accuracy:c.accuracy||0,updatedAt:Date.now(),status:'online'};
+      try{
+        if(role==='committee')await db.ref('panitia/'+user.uid).update({...payload,displayName:'PANITIA'});
+        else if(role==='jeep')await db.ref('jeeps/'+user.uid).update({...payload,jeepName:localStorage.getItem('offroadJeepName')||'JEEP',category:jeepCategory});
+      }catch(e){console.warn('GPS belum tersimpan ke Firebase:',e.message)}
+    }
+    if(follow)map.setView([lat,lng],17);
+  },async err=>{
+    $('gps').textContent='GPS ERROR';
+    if(role==='jeep'&&user){try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}}
+    if(role==='committee'&&user){try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}}
+    if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}
+    if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null}
+    console.warn(err);
+  },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+}
+
 function distanceToRoute(lat,lng,category=jeepCategory){const rc=categoryCoords(category);let min=Infinity;for(let i=0;i<rc.length-1;i++){const a=[rc[i][1],rc[i][0]],b=[rc[i+1][1],rc[i+1][0]],mean=lat*Math.PI/180,x=(lng-a[1])*111320*Math.cos(mean),y=(lat-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(mean),dy=(b[1]-a[0])*111320,t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-t*dx,y-t*dy);if(d<min)min=d}return min}
 function locateMe(){if(currentPosition)map.setView([currentPosition.lat,currentPosition.lng],17);else startGPS()}function fitRoute(){map.fitBounds(L.featureGroup(['extreme','fun4x4','fun4x2','vvip'].map(c=>routeLayers[c]).concat([startFinishMarker])).getBounds(),{padding:[35,35]})}function openAdmin(){if(!isCommittee())return alert('Fitur titik hanya untuk panitia. Login panitia terlebih dahulu.');show('adminPanel')}function enablePointPlacement(){if(!isCommittee())return;const name=$('pointName').value.trim();if(!name)return alert('Isi nama titik dahulu.');placing=true;hidePanels();alert('Klik posisi titik pada peta untuk menyimpan.')}map.on('click',async e=>{if(!placing)return;placing=false;const point={type:$('pointType').value,label:$('pointName').value.trim(),note:$('pointNote').value.trim(),lat:e.latlng.lat,lng:e.latlng.lng,createdAt:Date.now(),createdBy:user.uid};try{await db.ref('obstacles').push(point);$('pointName').value='';$('pointNote').value='';alert('Titik tersimpan dan dibagikan ke perangkat yang terhubung.')}catch(err){alert('Gagal menyimpan titik: '+err.message)}});
-async function logoutNow(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(user&&role==='jeep')try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}if(auth)await auth.signOut();user=null;role=null;mapRouteMode='public';committeeRouteFilter='all';$('committeeRouteControl').classList.add('hidden');renderAllRoutes(false);$('connection').textContent='BELUM LOGIN'}async function toggleFullscreen(){
+async function logoutNow(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(user&&role==='jeep')try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}if(user&&role==='committee')try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}if(auth)await auth.signOut();user=null;role=null;currentPosition=null;offTrackCount=0;offTrackAlarmActive=false;if($('offTrackWarning'))$('offTrackWarning').classList.add('hidden');if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null}$('gps').textContent='WAITING';mapRouteMode='public';committeeRouteFilter='all';$('committeeRouteControl').classList.add('hidden');renderAllRoutes(false);$('connection').textContent='BELUM LOGIN'}async function toggleFullscreen(){
   const target=document.documentElement;
   try{
     if(!document.fullscreenElement){
