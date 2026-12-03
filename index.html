@@ -123,8 +123,11 @@ let pendingRoutes={extreme:null,fun4x4:null,fun4x2:null,vvip:null},pendingSource
 function categoryCoords(cat){return routeDataByCategory[cat]||routeDataByCategory.extreme;}
 function addRouteKmMarkers(cat,coords){
   const group=L.layerGroup();let total=0,nextKm=1000;
-  for(let i=1;i<coords.length;i++){
-    const a=L.latLng(coords[i-1][1],coords[i-1][0]),b=L.latLng(coords[i][1],coords[i][0]);
+  // KM dihitung mengikuti arah perjalanan lapangan yang sudah dikoreksi (berlawanan urutan KML).
+  // Karena jalur loop dimulai/diakhiri di START-FINISH yang sama, pembalikan tetap mempertahankan KM 0 di titik start.
+  const travelCoords=coords.slice().reverse();
+  for(let i=1;i<travelCoords.length;i++){
+    const a=L.latLng(travelCoords[i-1][1],travelCoords[i-1][0]),b=L.latLng(travelCoords[i][1],travelCoords[i][0]);
     const seg=a.distanceTo(b);if(!Number.isFinite(seg)||seg<=0)continue;
     while(total+seg>=nextKm){
       const t=(nextKm-total)/seg,pt=L.latLng(a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t);
