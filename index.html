@@ -86,9 +86,9 @@
 
  .route-km-bar{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;background:#101f2b;flex-shrink:0;justify-content:center}.route-km-bar span{font-size:10px;font-weight:bold;border-left:4px solid var(--route-color);padding:4px 7px;background:#203545;border-radius:4px}.route-km-bar .selected{outline:1px solid #fff}@media(max-width:600px){.route-km-bar{padding:3px;gap:3px}.route-km-bar span{font-size:9px;padding:3px 4px}} 
 .km-pin{background:transparent;border:0;pointer-events:none}.km-pin span{display:inline-block;white-space:nowrap;background:#101c29f5;color:white;border:2px solid var(--km-color);border-radius:6px;padding:3px 6px;font:bold 11px Arial;box-shadow:0 2px 5px #0009;transform:translate(-50%,-50%)}
-</style></head><body><div id="app">
+.voice-panel{flex-shrink:0;background:#123047;padding:7px 12px;border-bottom:1px solid #43647a;font-size:12px}.voice-panel strong{display:block;font-size:15px;color:#fff}.voice-meta{display:flex;justify-content:space-between;font-size:10px;margin:4px 0}.voice-progress{height:4px;background:#334155;border-radius:4px}.voice-progress i{display:block;height:100%;background:#4ade80;border-radius:4px;width:0}#voiceBtn{background:#176a48}@media(max-width:600px){.voice-panel{padding:5px 8px}.voice-panel strong{font-size:12px}}</style></head><body><div id="app">
 <header class="top"><div><h1>🚙 OFFROAD NAPAK TILAS HAMID RUSDI</h1><p>LIVE GPS • 5 JALUR • JEEP & TRAIL RUN</p></div><div class="top-actions"><button class="btn green header-login" id="headerLoginBtn" onclick="openJeep()">🔐 LOGIN</button><span class="pill" id="connection">BELUM LOGIN</span></div></header>
-<section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK DARI JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">🚨 PERINGATAN! ANDA KELUAR JALUR! SEGERA KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="routeKmBar" class="route-km-bar"></div><div id="map"></div>
+<section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK DARI JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">🚨 PERINGATAN! ANDA KELUAR JALUR! SEGERA KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="routeKmBar" class="route-km-bar"></div><section id="voicePanel" class="voice-panel hidden"><strong id="navInstruction">Menunggu GPS</strong><div class="voice-meta"><span>PROGRES RUTE: <b id="navProgress">--</b></span><span>SISA: <b id="navRemaining">--</b></span></div><div class="voice-progress"><i id="navFill"></i></div></section><div id="map"></div>
 <div id="committeeRouteControl" class="committee-route-control hidden">
   <label for="committeeRouteSelect">PANTAU JALUR</label>
   <select id="committeeRouteSelect" onchange="selectCommitteeRoute(this.value)">
@@ -100,7 +100,7 @@
   </select>
 </div>
 
-<nav class="bar"><button class="btn gold" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ LAYAR PENUH</button><button class="btn" onclick="locateMe()">📍 LOKASI</button><button class="btn" onclick="fitRoute()">🗺️ RUTE</button><button class="btn green hidden" id="changeRouteBtn" onclick="openJeep()">🔄 GANTI RUTE</button><button class="btn gold" onclick="openCommittee()">🛡️ PANITIA</button><button class="btn hidden" id="adminNavBtn" onclick="openAdmin()">➕ TITIK</button><button class="btn gold hidden" id="routeNavBtn" onclick="openRouteManager()">🗺️ KELOLA RUTE</button><button class="btn" onclick="logoutNow()">KELUAR</button></nav><footer class="foot">OFFROAD NAPAK TILAS HAMID RUSDI • LIVE TRACKING CENTER • HYBRID MAP</footer></div>
+<nav class="bar"><button class="btn" id="voiceBtn" onclick="toggleVoice()">🔇 SUARA OFF</button><button class="btn gold" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ LAYAR PENUH</button><button class="btn" onclick="locateMe()">📍 LOKASI</button><button class="btn" onclick="fitRoute()">🗺️ RUTE</button><button class="btn green hidden" id="changeRouteBtn" onclick="openJeep()">🔄 GANTI RUTE</button><button class="btn gold" onclick="openCommittee()">🛡️ PANITIA</button><button class="btn hidden" id="adminNavBtn" onclick="openAdmin()">➕ TITIK</button><button class="btn gold hidden" id="routeNavBtn" onclick="openRouteManager()">🗺️ KELOLA RUTE</button><button class="btn" onclick="logoutNow()">KELUAR</button></nav><footer class="foot">OFFROAD NAPAK TILAS HAMID RUSDI • LIVE TRACKING CENTER • HYBRID MAP</footer></div>
 <div id="jeepPanel" class="panel hidden"><h3 id="jeepPanelTitle">🔐 LOGIN PESERTA</h3><input id="jeepName" placeholder="Nama dan nomor peserta, contoh JEEP 001 / RUN 001"><select id="jeepCategory"><option value="extreme">EXTREME</option><option value="fun4x4">FUN 4X4</option><option value="fun4x2">FUN 4X2</option><option value="vvip">VVIP</option><option value="trailrun">TRAIL RUN</option></select><button class="btn green" onclick="joinJeep()">MASUK / GANTI RUTE</button><button class="btn" onclick="hidePanels()">TUTUP</button><p class="notice">Tidak perlu registrasi awal. Gunakan nama/nomor yang konsisten. Sistem tidak menjamin nomor unik tanpa proses verifikasi.</p></div>
 <div id="committeePanel" class="panel hidden"><h3>🛡️ Login Panitia</h3><input id="committeeEmail" type="email" placeholder="Email panitia"><input id="committeePassword" type="password" placeholder="Password akun Firebase"><button class="btn gold" onclick="loginCommittee()">LOGIN PANITIA</button><button class="btn" onclick="hidePanels()">TUTUP</button><p class="notice">Gunakan akun Email/Password Firebase yang UID-nya sudah diizinkan di Rules.</p></div>
 <div id="adminPanel" class="panel hidden"><h3>➕ Tambah Titik Bersama</h3><p class="notice">Pilih jenis dan nama titik, lalu tekan tombol dan klik lokasi pada peta. Titik tersimpan di Firebase.</p><select id="pointType"><option value="obstacle">Obstacle</option><option value="sector">Sektor</option><option value="marshal">Marshal</option><option value="checkpoint">Checkpoint</option><option value="assistance">Titik bantuan</option></select><input id="pointName" placeholder="Nama titik, contoh SEKTOR A — TANJAKAN BATU"><textarea id="pointNote" rows="2" placeholder="Keterangan (opsional)"></textarea><button class="btn green" onclick="enablePointPlacement()">KLIK PETA UNTUK MENEMPATKAN</button><button class="btn" onclick="hidePanels()">TUTUP</button></div>
@@ -318,6 +318,54 @@ function updateOffTrackWarning(distance){
     if(banner)banner.classList.add('hidden');
   }
 }
+let voiceOn=false, navState=null, lastSpeech=0;
+function speakNav(message,urgent=false){
+ if(!voiceOn)return;
+ if(!urgent && (speechSynthesis.speaking || Date.now()-lastSpeech<3500))return false;
+ if(urgent)speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(message);u.lang='id-ID';u.rate=.95;
+ const v=speechSynthesis.getVoices().find(v=>/^id[-_]/i.test(v.lang));if(v)u.voice=v;
+ speechSynthesis.speak(u);lastSpeech=Date.now();return true;
+}
+function toggleVoice(){
+ if(!('speechSynthesis' in window))return alert('Browser tidak mendukung navigasi suara.');
+ voiceOn=!voiceOn;$('voiceBtn').textContent=voiceOn?'🔊 SUARA ON':'🔇 SUARA OFF';
+ if(voiceOn){speakNav('Navigasi suara aktif. Ikuti garis rute.',true);startGPS();}else speechSynthesis.cancel();
+}
+function navBuild(cat){
+ const coords=categoryCoords(cat),p=coords.map(c=>L.latLng(c[1],c[0])),s=[0];
+ for(let i=1;i<p.length;i++)s.push(s[i-1]+p[i-1].distanceTo(p[i]));
+ function bearing(a,b){return Math.atan2((b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat)*180/Math.PI;}
+ const turns=[];for(let i=1;i<p.length-1;i++){
+ let a=i-1,b=i+1;while(a>0&&s[i]-s[a]<20)a--;while(b<p.length-1&&s[b]-s[i]<20)b++;
+ const angle=(bearing(p[i],p[b])-bearing(p[a],p[i])+540)%360-180;
+ if(Math.abs(angle)>=40){const t={at:s[i],dir:angle>0?'kanan':'kiri',angle:Math.abs(angle)};const prev=turns[turns.length-1];if(prev&&t.at-prev.at<45){if(t.angle>prev.angle)turns[turns.length-1]=t;}else turns.push(t);}
+ }
+ return {cat,coords,p,s,total:s[s.length-1],turns,done:new Set(),progress:null,km:null,off:0,offActive:false,started:false,finished:false,points:new Set()};
+}
+function updateVoiceNav(c){
+ if(role==='committee'){$('voicePanel').classList.add('hidden');return;}
+ const cat=role==='jeep'?jeepCategory:activeCategory;
+ if(!navState||navState.cat!==cat||navState.coords!==categoryCoords(cat))navState=navBuild(cat);
+ const n=navState,here=L.latLng(c.latitude,c.longitude);$('voicePanel').classList.remove('hidden');
+ if(c.accuracy>50){$('navInstruction').textContent='GPS kurang akurat — ikuti garis rute';return;}
+ let best=null;const scale=Math.cos(c.latitude*Math.PI/180);
+ for(let i=1;i<n.p.length;i++){const a=n.p[i-1],b=n.p[i],x=(here.lng-a.lng)*scale,y=here.lat-a.lat,dx=(b.lng-a.lng)*scale,dy=b.lat-a.lat,t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-t*dx,y-t*dy)*111195,at=n.s[i-1]+t*(n.s[i]-n.s[i-1]);const score=d+(n.progress===null? (here.distanceTo(n.p[0])<60?at*.01:0):Math.min(150,Math.max(0,Math.abs(at-n.progress)-100)*.15));if(!best||score<best.score)best={d,at,score};}
+ if(!best)return;
+ if(best.d>50){n.off++;$('navInstruction').textContent='⚠ KELUAR JALUR — kembali ke garis rute';if(n.off>=3&&!n.offActive){n.offActive=true;speakNav('Peringatan, Anda keluar jalur. Segera kembali ke rute.',true);}return;}
+ if(n.offActive){speakNav('Anda kembali ke jalur.',true);n.offActive=false;}n.off=0;
+ const prev=n.progress;n.progress=best.at;const remaining=Math.max(0,n.total-best.at);if(best.at<100)n.started=true;
+ $('navProgress').textContent=(best.at/1000).toFixed(2)+' km / '+(n.total/1000).toFixed(2)+' km';$('navRemaining').textContent=(remaining/1000).toFixed(2)+' km';$('navFill').style.width=Math.min(100,best.at/n.total*100)+'%';
+ const turn=n.turns.find(t=>t.at>=best.at-8);const delta=turn?turn.at-best.at:Infinity;
+ $('navInstruction').textContent=delta<=150?'↪ '+(delta>20?Math.round(delta)+' m • ':'')+'Belok '+turn.dir:'↑ Ikuti garis rute';
+ if(!voiceOn)return;
+ if(n.started&&!n.finished&&remaining<25&&prev!==null&&prev>n.total-150&&best.at>prev){n.finished=true;speakNav('Selamat, Anda telah mencapai garis finis.',true);return;}
+ if(turn&&delta<=100&&delta>=-8){const stage=delta<=20?'now':'soon',key=turn.at+stage;if(!n.done.has(key)&&speakNav(stage==='now'?'Belok '+turn.dir+' sekarang.':'Dalam '+Math.max(25,Math.round(delta/10)*10)+' meter, belok '+turn.dir+'.'))n.done.add(key);}
+ const km=Math.floor(best.at/1000);if(n.km===null)n.km=km;else if(km>n.km&&speakNav('Anda telah mencapai kilometer '+km+'.'))n.km=km;
+ if(remaining<=500&&remaining>25&&!n.done.has('finish500')&&speakNav('Kurang dari lima ratus meter menuju finis.'))n.done.add('finish500');
+ for(const [id,m] of Object.entries(pointMarkers)){if(n.points.has(id)||here.distanceTo(m.getLatLng())>60)continue;const popup=m.getPopup();const content=popup?String(popup.getContent()):'';if(!/obstacle/i.test(content))continue;if(speakNav('Hati hati, terdapat rintangan di sekitar Anda.'))n.points.add(id);}
+}
+
 function startGPS(){
   if(!navigator.geolocation)return alert('GPS tidak didukung perangkat.');
   if(watchId!==null)return;
@@ -332,6 +380,7 @@ function startGPS(){
     $('track').style.color=dist<=50?'#3ee68b':'#ff4444';
     $('speed').textContent=((c.speed||0)*3.6).toFixed(1)+' km/h';
     if(role==='jeep')updateOffTrackWarning(dist);
+    updateVoiceNav(c);
     if(!vehicleMarker)vehicleMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="vehicle participant-vehicle">'+(jeepCategory==='trailrun'?'🏃':'🚙')+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).addTo(map);
     else vehicleMarker.setLatLng([lat,lng]);
     if(!accuracyCircle)accuracyCircle=L.circle([lat,lng],{radius:c.accuracy||10,color:'#1685ff',fillOpacity:.08}).addTo(map);
@@ -356,7 +405,7 @@ function startGPS(){
 
 function distanceToRoute(lat,lng,category=jeepCategory){const rc=categoryCoords(category);let min=Infinity;for(let i=0;i<rc.length-1;i++){const a=[rc[i][1],rc[i][0]],b=[rc[i+1][1],rc[i+1][0]],mean=lat*Math.PI/180,x=(lng-a[1])*111320*Math.cos(mean),y=(lat-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(mean),dy=(b[1]-a[0])*111320,t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-t*dx,y-t*dy);if(d<min)min=d}return min}
 function locateMe(){if(currentPosition)map.setView([currentPosition.lat,currentPosition.lng],17);else startGPS()}function fitRoute(){map.fitBounds(L.featureGroup(['extreme','fun4x4','fun4x2','vvip','trailrun'].map(c=>routeLayers[c]).filter(Boolean).concat(map.hasLayer(startFinishMarker)?[startFinishMarker]:[])).getBounds(),{padding:[35,35]})}function openAdmin(){if(!isCommittee())return alert('Fitur titik hanya untuk panitia. Login panitia terlebih dahulu.');show('adminPanel')}function enablePointPlacement(){if(!isCommittee())return;const name=$('pointName').value.trim();if(!name)return alert('Isi nama titik dahulu.');placing=true;hidePanels();alert('Klik posisi titik pada peta untuk menyimpan.')}map.on('click',async e=>{if(!placing)return;placing=false;const point={type:$('pointType').value,label:$('pointName').value.trim(),note:$('pointNote').value.trim(),lat:e.latlng.lat,lng:e.latlng.lng,createdAt:Date.now(),createdBy:user.uid};try{await db.ref('obstacles').push(point);$('pointName').value='';$('pointNote').value='';alert('Titik tersimpan dan dibagikan ke perangkat yang terhubung.')}catch(err){alert('Gagal menyimpan titik: '+err.message)}});
-async function logoutNow(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(user&&role==='jeep')try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}if(user&&role==='committee')try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}if(auth)await auth.signOut();user=null;role=null;$('headerLoginBtn').classList.remove('hidden');setCommitteeButtons(false);currentPosition=null;offTrackCount=0;offTrackAlarmActive=false;if($('offTrackWarning'))$('offTrackWarning').classList.add('hidden');if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null}$('gps').textContent='WAITING';mapRouteMode='public';committeeRouteFilter='all';$('committeeRouteControl').classList.add('hidden');renderAllRoutes(false);$('connection').textContent='BELUM LOGIN'}async function toggleFullscreen(){
+async function logoutNow(){if(voiceOn)toggleVoice();navState=null;$('voicePanel').classList.add('hidden');if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(user&&role==='jeep')try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}if(user&&role==='committee')try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}if(auth)await auth.signOut();user=null;role=null;$('headerLoginBtn').classList.remove('hidden');setCommitteeButtons(false);currentPosition=null;offTrackCount=0;offTrackAlarmActive=false;if($('offTrackWarning'))$('offTrackWarning').classList.add('hidden');if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null}$('gps').textContent='WAITING';mapRouteMode='public';committeeRouteFilter='all';$('committeeRouteControl').classList.add('hidden');renderAllRoutes(false);$('connection').textContent='BELUM LOGIN'}async function toggleFullscreen(){
   const target=document.documentElement;
   try{
     if(!document.fullscreenElement){
