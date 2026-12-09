@@ -84,7 +84,9 @@
 }
 @media(max-width:380px){.header-login{font-size:12px!important;padding:9px 11px!important;min-height:38px!important;}}
 
- .route-km-bar{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;background:#101f2b;flex-shrink:0;justify-content:center}.route-km-bar span{font-size:10px;font-weight:bold;border-left:4px solid var(--route-color);padding:4px 7px;background:#203545;border-radius:4px}.route-km-bar .selected{outline:1px solid #fff}@media(max-width:600px){.route-km-bar{padding:3px;gap:3px}.route-km-bar span{font-size:9px;padding:3px 4px}} </style></head><body><div id="app">
+ .route-km-bar{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;background:#101f2b;flex-shrink:0;justify-content:center}.route-km-bar span{font-size:10px;font-weight:bold;border-left:4px solid var(--route-color);padding:4px 7px;background:#203545;border-radius:4px}.route-km-bar .selected{outline:1px solid #fff}@media(max-width:600px){.route-km-bar{padding:3px;gap:3px}.route-km-bar span{font-size:9px;padding:3px 4px}} 
+.km-pin{background:transparent;border:0;pointer-events:none}.km-pin span{display:inline-block;white-space:nowrap;background:#101c29f5;color:white;border:2px solid var(--km-color);border-radius:6px;padding:3px 6px;font:bold 11px Arial;box-shadow:0 2px 5px #0009;transform:translate(-50%,-50%)}
+</style></head><body><div id="app">
 <header class="top"><div><h1>🚙 OFFROAD NAPAK TILAS HAMID RUSDI</h1><p>LIVE GPS • 5 JALUR • JEEP & TRAIL RUN</p></div><div class="top-actions"><button class="btn green header-login" id="headerLoginBtn" onclick="openJeep()">🔐 LOGIN</button><span class="pill" id="connection">BELUM LOGIN</span></div></header>
 <section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK DARI JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">🚨 PERINGATAN! ANDA KELUAR JALUR! SEGERA KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="routeKmBar" class="route-km-bar"></div><div id="map"></div>
 <div id="committeeRouteControl" class="committee-route-control hidden">
@@ -165,11 +167,32 @@ function addRouteDirectionArrows(cat,coords){
 let mapRouteMode='public',committeeRouteFilter='all';
 function routeKm(coords){let m=0;for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i];m+=L.latLng(a[1],a[0]).distanceTo(L.latLng(b[1],b[0]));}return (m/1000).toFixed(2);}
 function renderRouteKmBar(cats,showAll){const bar=document.getElementById('routeKmBar');bar.replaceChildren();cats.filter(c=>showAll||c===(mapRouteMode==='committee'?committeeRouteFilter:activeCategory)).forEach(c=>{const el=document.createElement('span');el.style.setProperty('--route-color',routeColors[c]);el.textContent=labelsForRoute(c)+' • '+routeKm(categoryCoords(c))+' km';if(c===activeCategory)el.className='selected';bar.appendChild(el);});}
+
+const kilometerLayers={};
+function addKilometerMarkers(cat,coords){
+ const group=L.layerGroup(); kilometerLayers[cat]=group;
+ if(coords.length<2)return;
+ const color=routeColors[cat];
+ function pin(p,label){L.marker(p,{interactive:false,keyboard:false,zIndexOffset:650,icon:L.divIcon({className:'km-pin',html:`<span style="--km-color:${color}">${label}</span>`,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(group);}
+ const pts=coords.map(c=>L.latLng(c[1],c[0]));
+ let total=0,next=1000;
+ for(let i=1;i<pts.length;i++){
+  const a=pts[i-1],b=pts[i],d=a.distanceTo(b);if(!d)continue;
+  while(next<=total+d){const t=(next-total)/d;pin(L.latLng(a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t),'KM '+next/1000);next+=1000;}
+  total+=d;
+ }
+ const end='FINISH '+(total/1000).toFixed(2)+' KM';
+ if(pts[0].distanceTo(pts[pts.length-1])<30){pin(pts[0],'KM 0 / '+(total/1000).toFixed(2)+' KM');}
+ else{pin(pts[0],'KM 0');pin(pts[pts.length-1],end);}
+ group.addTo(map);
+}
+
 function renderAllRoutes(fit=false){
   const cats=['extreme','fun4x4','fun4x2','vvip','trailrun'];
   const showAll = mapRouteMode==='public' || (mapRouteMode==='committee' && committeeRouteFilter==='all');
   renderRouteKmBar(cats,showAll);
   cats.forEach(cat=>{
+    if(kilometerLayers[cat]){map.removeLayer(kilometerLayers[cat]);delete kilometerLayers[cat];}
     if(routeLayers[cat]){map.removeLayer(routeLayers[cat]);delete routeLayers[cat];}
     if(routeArrowLayers[cat]){map.removeLayer(routeArrowLayers[cat]);delete routeArrowLayers[cat];}
     const selected = cat===activeCategory;
@@ -184,6 +207,7 @@ function renderAllRoutes(fit=false){
     }).addTo(map);
     routeLayers[cat].bindTooltip(labelsForRoute(cat)+' • '+routeKm(categoryCoords(cat))+' km',{sticky:true,opacity:1});
     addRouteDirectionArrows(cat,categoryCoords(cat));
+    addKilometerMarkers(cat,categoryCoords(cat));
   });
   if(trailEndpoints)map.removeLayer(trailEndpoints);
   trailEndpoints=L.layerGroup();
