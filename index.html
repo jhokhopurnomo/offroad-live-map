@@ -161,7 +161,7 @@ function addRouteDirectionArrows(cat,coords){
     while(next<=total+d){
       const t=(next-total)/d;
       const mid=L.latLng(a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t);
-      const icon=L.divIcon({className:'route-direction-icon',html:`<div style="color:${routeColors[cat]};transform:rotate(${angle}deg);font-size:19px;line-height:22px;text-align:center;font-weight:900;text-shadow:0 0 2px #fff,0 0 3px #fff,0 1px 4px #000">➤</div>`,iconSize:[22,22],iconAnchor:[11,11]});
+      const icon=L.divIcon({className:'route-direction-icon',html:`<div style="color:${routeColors[cat]};transform:rotate(${angle}deg);font-size:10px;line-height:12px;text-align:center;font-weight:700;text-shadow:0 0 1px #fff,0 1px 2px #000">➤</div>`,iconSize:[12,12],iconAnchor:[6,6]});
       L.marker(mid,{icon,interactive:false,keyboard:false,zIndexOffset:500}).addTo(group);next+=interval;
     }
     total+=d;
