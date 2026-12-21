@@ -706,10 +706,17 @@ map.on('click',()=>{});window.addEventListener('beforeunload',()=>{if(watchId!==
 #simOverlay button:disabled{opacity:.5;cursor:not-allowed}
 #simOverlay #simPlay{background:#c7ff42;color:#101b23;border-color:#c7ff42}
 #simMapStage{position:relative;isolation:isolate;flex:1 1 auto;min-height:150px;background:#172b33;overflow:hidden}
-#simMap{position:absolute;inset:0}
+#simMap{position:absolute;inset:0;z-index:1;overflow:hidden}
 #simRouteGuide{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-#simMap .maplibregl-marker{z-index:4}
-#simMap .maplibregl-control-container{position:relative;z-index:5}
+#simAvatarLayer{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#simAvatarLayer .simAvatar{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+#simAvatarLayer .simAvatar canvas{filter:drop-shadow(0 2px 2px #000b) drop-shadow(0 0 1px #fff9)}
+#simMap .maplibregl-control-container{z-index:5}
+#simMap .maplibregl-ctrl button{min-height:0;padding:0;background:#fff;border:0;border-radius:0;color:#172536}
+#simMap .maplibregl-ctrl button:hover{background:#dce7ef}
+#simMap .leaflet-control-zoom a{background:#fff;color:#172536}
+#simOverlay #simMapMode{background:#1e4358}
+#simAvatarLayer[hidden]{display:none}
 #simMini{position:absolute;top:10px;left:10px;z-index:6;background:rgba(9,20,31,.88);border:1px solid #6b8791;border-radius:9px;padding:6px 7px;pointer-events:none}
 #simMini canvas{display:block;width:132px;height:83px}
 #simMini strong{font-size:10px;color:#d9fda5;letter-spacing:.06em}
@@ -738,17 +745,17 @@ map.on('click',()=>{});window.addEventListener('beforeunload',()=>{if(watchId!==
 @media(max-width:650px){#simOverlay header{padding:7px;gap:5px}#simOverlay header strong{font-size:11px;white-space:normal}#simOverlay header select{max-width:46%;font-size:11px}#simControls{padding:6px 7px calc(7px + env(safe-area-inset-bottom));max-height:55dvh;gap:5px}#simStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#simStats>div{padding:4px 5px}#simStats b{font-size:13px}#simStats small{font-size:9px}#simToolbar{gap:4px}#simToolbar button,#simToolbar select{font-size:10px;padding:5px;min-height:29px}#simToolbar label{font-size:9px}#simMini canvas{width:95px;height:64px}#simMini{top:7px;left:7px}#simProfileRow{padding:3px 6px}#simProfileCanvas{height:36px}#simCameraHint{font-size:9px}}
 </style>
 <section id="simOverlay" hidden aria-label="Simulasi rute 3D WRC">
-<header><strong>WRC · SIMULATOR 3D</strong><select id="simRoute" aria-label="Pilih rute simulasi"></select><button id="simClose">✕ TUTUP</button></header>
-<div id="simMapStage"><div id="simMap"></div><canvas id="simRouteGuide" aria-hidden="true"></canvas><div id="simMini"><strong>RUTE &amp; POSISI</strong><canvas id="simMiniCanvas" aria-label="Pratinjau lintasan"></canvas></div><div id="simCameraHint">Memuat peta 3D…</div></div>
+<header><strong>WRC · SIMULATOR 3D FIX</strong><select id="simRoute" aria-label="Pilih rute simulasi"></select><button id="simClose">✕ TUTUP</button></header>
+<div id="simMapStage"><div id="simMap"></div><canvas id="simRouteGuide" aria-hidden="true"></canvas><div id="simAvatarLayer" aria-label="Pelari pada peta utama"></div><div id="simMini"><strong>RUTE &amp; POSISI</strong><canvas id="simMiniCanvas" aria-label="Pratinjau lintasan"></canvas></div><div id="simCameraHint">Memuat peta 3D…</div></div>
 <div id="simControls">
 <div id="simToolbar">
 <button id="simPlay" disabled>▶ MULAI</button><button id="simReset">↺ ULANG</button>
 <label>Percepatan waktu<select id="simSpeed"><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option><option value="50">50×</option><option value="100">100×</option></select></label>
 <label>Pace dasar (datar)<select id="simPace"><option value="5">5:00 /km</option><option value="6" selected>6:00 /km</option><option value="7">7:00 /km</option><option value="8">8:00 /km</option><option value="10">10:00 /km</option></select></label>
-<label>Kamera<select id="simCamera"><option value="chase">Belakang</option><option value="drone">Drone</option><option value="overview">Seluruh rute</option><option value="first">First person</option></select></label>
+<label>Kamera<select id="simCamera"><option value="chase">Belakang</option><option value="drone">Drone</option><option value="overview">Seluruh rute</option><option value="first">Pandangan depan</option></select></label>
 <label>Detail<select id="simQuality"><option value="low">Hemat</option><option value="medium">Sedang</option><option value="high" selected>Tinggi</option><option value="ultra">Ultra</option></select></label>
 <label><span id="simTerrainLabel">Medan visual 1.8×</span><input id="simTerrain" aria-label="Pembesaran medan visual" type="range" min="1" max="3" step="0.1" value="1.8"></label>
-<button id="simLineVisibility" aria-pressed="true">Garis panduan: ON</button><button id="simVoice">🔇 Suara</button>
+<button id="simLineVisibility" aria-pressed="true">Garis panduan: ON</button><button id="simMapMode">Peta 2D</button><button id="simVoice">🔇 Suara</button>
 </div>
 <div id="simProgressLine"><input id="simProgress" type="range" min="0" max="1000" value="0" aria-label="Posisi pada rute"><span id="simPercent">0%</span></div>
 <div id="simStats">
@@ -798,7 +805,8 @@ function atTiming(a,x,key){
 }
 let m=null,ready=false,playing=false,raf=0,last=0,lastUI=0,lastCamera=0,lastGuide=0,pts=[],cum=[],guidePts=[],total=0,
  cat='',profile=null,timing=[],dist=0,simTime=0,phase=0,smoothAngle=null,km=0,token=0,voice=false,guideOn=true,
- marker=null,character=null,terrainSet=false,terrainError=false,terrainLoaded=false,profileState='',returnFocus=null,miniBounds=null,mapFailed=false;
+ character=null,terrainSet=false,terrainError=false,terrainLoaded=false,profileState='',returnFocus=null,miniBounds=null,
+ backend='none',nativeRoute=false,leafletMap=null,leafletOutline=null,leafletRoute=null,terrainAttempted=false,stageTimer=0,mapEpoch=0,projectionFailures=0;
 function sample(d){
  if(!pts.length)return null;let lo=1,hi=cum.length-1;while(lo<hi){const j=(lo+hi)>>1;if(cum[j]<d)lo=j+1;else hi=j}
  const a=pts[lo-1],b=pts[lo],f=clamp((d-cum[lo-1])/(cum[lo]-cum[lo-1]||1),0,1);
@@ -815,18 +823,57 @@ function drawMini(){
  function dot(p,color,r){const [x,y]=pr(p);ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#142027';ctx.stroke()}
  dot(pts[0],'#48e6b1',3);dot(pts.at(-1),'#f89857',3);dot(sample(dist),'#fff',4.5);
 }
-function drawGuide(force=false){
- if(!force&&performance.now()-lastGuide<85)return;lastGuide=performance.now();
- const c=makeCanvas('simRouteGuide');if(!c||!ready||!m||!guideOn||!guidePts.length)return;
- const {ctx,w,h}=c, projected=[];let prior=null;
- for(const q of guidePts){
-  let p;try{p=m.project(q)}catch(e){p=null}
-  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.x)>w*4||Math.abs(p.y)>h*4){projected.push(null);prior=null;continue}
-  if(prior&&Math.hypot(p.x-prior.x,p.y-prior.y)>Math.max(w,h)*2)projected.push(null);
-  projected.push([p.x,p.y]);prior=p;
+function schematicProject(q,w,h){
+ if(!miniBounds)return null;const b=miniBounds,scale=Math.min((w-70)/Math.max(b.xmax-b.xmin,1e-7),(h-62)/Math.max(b.ymax-b.ymin,1e-7));
+ return {x:w/2+(q[0]*b.cos-(b.xmin+b.xmax)/2)*scale,y:h/2-(q[1]-(b.ymin+b.ymax)/2)*scale};
+}
+function projectPoint(q,w,h){
+ if(!q)return null;try{
+  if(backend==='maplibre'&&m)return m.project(q);
+  if(backend==='leaflet'&&leafletMap)return leafletMap.latLngToContainerPoint([q[1],q[0]]);
+  return schematicProject(q,w,h);
+ }catch(_){return null}
+}
+function positionAvatar(mode,paint=true){
+ if(!character||!pts.length||!timing.length)return;
+ const stage=el('simMapStage'),w=stage.clientWidth,h=stage.clientHeight,loc=sample(dist),p=projectPoint(loc,w,h),node=character.node;
+ if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<-100||p.x>w+100||p.y<-100||p.y>h+100){node.style.visibility='hidden';return}
+ node.style.visibility='visible';
+ const sc=atTiming(timing,dist,'d'),mapBearing=backend==='maplibre'&&m?m.getBearing():0;
+ if(paint){
+  try{character.paint(phase,playing,(smoothAngle||0)-mapBearing,sc.grade,sc.speed,mode)}
+  catch(e){console.warn('Avatar render:',e);character.useFallback();character.paint(phase,playing,(smoothAngle||0)-mapBearing,sc.grade,sc.speed,mode)}
  }
- // A deliberately visible screen-space guide may cross a ridge; use native draped line when guide is OFF.
- polyline(ctx,projected,'rgba(6,14,22,.78)','rgba(213,255,70,.92)',el('simCamera').value==='overview'?2.5:4);
+ // Feet sit above the exact projected coordinate, independent of MapLibre markers.
+ const anchor=character.three?82:91;
+ node.style.transform='translate3d('+p.x+'px,'+p.y+'px,0) translate(-50%,-'+anchor+'%)';
+}
+function drawGuide(force=false){
+ if(!force&&performance.now()-lastGuide<48)return;lastGuide=performance.now();
+ const c=makeCanvas('simRouteGuide');if(!c||!guidePts.length)return;
+ const {ctx,w,h}=c,projected=[];let prior=null;
+ // Keep the route visible when native overlay has not loaded or terrain failed.
+ const useGuide=guideOn||!nativeRoute||backend==='none';
+ if(useGuide){
+  for(const q of guidePts){
+   const p=projectPoint(q,w,h);
+   if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.x)>w*12||Math.abs(p.y)>h*12){projected.push(null);prior=null;continue}
+   if(prior&&Math.hypot(p.x-prior.x,p.y-prior.y)>Math.max(w,h)*12)projected.push(null);
+   projected.push([p.x,p.y]);prior=p;
+  }
+  const width=el('simCamera').value==='overview'?4:6;
+  polyline(ctx,projected,'rgba(5,13,18,.98)','#d9ff43',width);
+ }
+ // These markers use the same projection as the route and avatar.
+ const point=(q,fill,r,label)=>{
+  const p=projectPoint(q,w,h);
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<-30||p.x>w+30||p.y<-30||p.y>h+30)return;
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.lineWidth=2.2;ctx.strokeStyle='#12212b';ctx.fillStyle=fill;ctx.fill();ctx.stroke();
+  if(label){ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#142536';ctx.strokeText(label,p.x,p.y-r-5);ctx.fillStyle='#fff';ctx.fillText(label,p.x,p.y-r-5)}
+ };
+ point(pts[0],'#42e8b5',4,'START');
+ if(distance(pts[0],pts.at(-1))>18)point(pts.at(-1),'#ff925d',4,'FINISH');
+ point(sample(dist),'#fff',5,'');
 }
 function drawProfile(s){
  const c=makeCanvas('simProfileCanvas');if(!c)return;const {ctx,w,h}=c;
@@ -898,6 +945,12 @@ function makeCharacter(){
   three=true;
  }catch(e){console.warn('Model WebGL alternatif:',e);try{renderer?.dispose()}catch(_){}renderer=null;canvas.remove();canvas=document.createElement('canvas');node.append(canvas)}
  let size=0;
+ function useFallback(){
+  if(!three)return;
+  three=false;try{renderer?.dispose()}catch(_){}renderer=null;
+  canvas.remove();canvas=document.createElement('canvas');node.append(canvas);size=0;
+ }
+ if(three)canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback()});
  function draw2d(q,run,heading,grade){
   const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w*.5,h*.91);const scale=h/2.0;ctx.scale(scale,scale);
   const flip=Math.sin(heading*rad)>=0?1:-1;ctx.scale(flip,1);const bob=run?.033*(1-Math.cos(q*2)):0,lean=.11+clamp((grade||0)*.35,-.03,.17);
@@ -911,7 +964,7 @@ function makeCharacter(){
   line(shoulder,head,.075,'#cb906b');ctx.beginPath();ctx.ellipse(head[0],head[1],.10,.13,0,0,Math.PI*2);ctx.fillStyle='#c8916c';ctx.fill();ctx.beginPath();ctx.ellipse(head[0]-.012,head[1]-.066,.10,.065,0,Math.PI,Math.PI*2);ctx.fillStyle='#252629';ctx.fill();ctx.restore();
  }
  function paint(q,run,relative,grade,speed,mode){
-  const n=mode==='chase'?115:mode==='drone'?96:62;
+  const compact=el('simMapStage').clientWidth<550;const n=mode==='overview'?(compact?76:90):mode==='drone'?(compact?106:133):mode==='first'?(compact?88:112):(compact?125:155);
   if(size!==n){size=n;node.style.width=n+'px';node.style.height=n+'px';if(three){renderer.setSize(n,n,false)}else{canvas.width=n*2;canvas.height=n*2}}
   if(!three){draw2d(q,run,relative,grade);return}
   const amp=clamp(speed/2.8,.6,1.15),lean=.08+clamp((grade||0)*.48,-.08,.22);
@@ -923,36 +976,44 @@ function makeCharacter(){
   cam.position.set(Math.sin(az)*4.5,elev,Math.cos(az)*4.5);cam.lookAt(0,.87,0);renderer.render(scene,cam);
  }
  function dispose(){if(scene){const g=new Set(),a=new Set();scene.traverse(x=>{if(x.geometry)g.add(x.geometry);if(x.material)a.add(x.material)});g.forEach(x=>x.dispose());a.forEach(x=>x.dispose())}if(renderer){renderer.dispose();renderer.forceContextLoss?.()}node.remove()}
- return {node,paint,dispose,three};
+ return {node,paint,dispose,useFallback,get three(){return three}};
 }
+function lineFeature(){return {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts}}}
+function endpoints(){return {type:'FeatureCollection',features:[{type:'Feature',properties:{name:'START'},geometry:{type:'Point',coordinates:pts[0]}},{type:'Feature',properties:{name:'FINISH'},geometry:{type:'Point',coordinates:pts.at(-1)}}]}}
 function setLine(){
- if(!ready||!m)return;
- const f={type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts}};
- m.getSource('simLine')?.setData(f);
- const names=[{type:'Feature',properties:{name:'START'},geometry:{type:'Point',coordinates:pts[0]}},{type:'Feature',properties:{name:'FINISH'},geometry:{type:'Point',coordinates:pts.at(-1)}}];
- m.getSource('simEnds')?.setData({type:'FeatureCollection',features:names});
+ if(backend==='maplibre'&&m){
+  try{const line=m.getSource('simLine');if(line){line.setData(lineFeature());m.getSource('simEnds')?.setData(endpoints());nativeRoute=!!m.getLayer('simRouteLine')}}catch(e){nativeRoute=false;console.warn('Lapisan rute:',e)}
+ }else if(backend==='leaflet'&&leafletMap){
+  try{const coords=pts.map(q=>[q[1],q[0]]);leafletOutline.setLatLngs(coords);leafletRoute.setLatLngs(coords);nativeRoute=true}catch(e){nativeRoute=false}
+ }else nativeRoute=false;
 }
 function cameraHint(){
- const text=mapFailed?'Peta 3D tidak tersedia — pratinjau rute tetap tampil':!terrainSet||terrainError||!terrainLoaded?'Memuat medan 3D / periksa koneksi': 'Terrain 3D '+Number(el('simTerrain').value).toFixed(1)+'× visual';
- el('simCameraHint').textContent=text+(guideOn?' · garis panduan ON':' · garis menempel medan');
+ let text=backend==='none'?'Skema rute · peta satelit tidak tersedia':backend==='leaflet'?'Satelit 2D · terrain visual tidak aktif':terrainLoaded&&!terrainError?'Terrain 3D '+Number(el('simTerrain').value).toFixed(1)+'× visual':terrainError?'Peta utama aktif · terrain belum tersedia':'Peta utama aktif · memuat terrain';
+ text+=guideOn||!nativeRoute?' · garis panduan ON':' · garis asli rute';
+ el('simCameraHint').textContent=text;
+ el('simMapMode').textContent=backend==='maplibre'?'Peta 2D':'Coba 3D';
 }
 function updateCamera(force=false){
- if(!pts.length)return;const now=performance.now(),mode=el('simCamera').value,loc=sample(dist),s=atTiming(timing,dist,'d');
+ if(!pts.length||!timing.length)return;
+ const now=performance.now(),mode=el('simCamera').value,loc=sample(dist);
  const a=sample(Math.max(0,dist-6)),b=sample(Math.min(total,dist+18)),target=bearing(a,b);
  if(force||smoothAngle===null)smoothAngle=target;else smoothAngle+=(((target-smoothAngle+540)%360)-180)*.13;
- if(ready&&m){
-  if(!terrainLoaded&&terrainSet&&!terrainError&&now-lastCamera>70){try{if(Number.isFinite(m.queryTerrainElevation(loc))){terrainLoaded=true;cameraHint()}}catch(_){}}
-  if(force||now-lastCamera>70){
-   lastCamera=now;
-   if(mode==='overview'){if(force){const bounds=new maplibregl.LngLatBounds();pts.forEach(p=>bounds.extend(p));m.fitBounds(bounds,{padding:{top:50,bottom:40,left:45,right:45},pitch:32,bearing:0,duration:0,maxZoom:17})}}
-   else m.jumpTo({center:mode==='first'?sample(Math.min(total,dist+18)):sample(Math.min(total,dist+(mode==='drone'?30:12))),zoom:mode==='first'?18.7:mode==='chase'?17.9:16.7,pitch:mode==='first'?67:mode==='chase'?60:49,bearing:smoothAngle});
+ if(force||now-lastCamera>70){
+  lastCamera=now;
+  if(backend==='maplibre'&&m){
+   try{
+    if(mode==='overview'){if(force){const bounds=new maplibregl.LngLatBounds();pts.forEach(p=>bounds.extend(p));m.fitBounds(bounds,{padding:{top:50,bottom:42,left:45,right:45},pitch:32,bearing:0,duration:0,maxZoom:17})}}
+    else m.jumpTo({center:sample(Math.min(total,dist+(mode==='drone'?25:mode==='first'?12:5))),zoom:mode==='first'?18.2:mode==='chase'?17.6:16.7,pitch:mode==='first'?65:mode==='chase'?59:48,bearing:smoothAngle});
+    projectionFailures=0;
+   }catch(e){projectionFailures++;console.warn('Kamera simulator:',e);if(projectionFailures>=3)startLeaflet()}
+   if(terrainSet&&!terrainLoaded&&!terrainError){try{if(Number.isFinite(m?.queryTerrainElevation(loc))){terrainLoaded=true;cameraHint()}}catch(_){}}
+  }else if(backend==='leaflet'&&leafletMap){
+   try{if(mode==='overview'){if(force)leafletMap.fitBounds(pts.map(q=>[q[1],q[0]]),{padding:[35,35],animate:false,maxZoom:17})}
+    else leafletMap.setView([loc[1],loc[0]],mode==='first'?18:mode==='chase'?17:16,{animate:false})}catch(e){console.warn('Kamera 2D:',e)}
   }
-  if(marker&&character){
-   marker.setLngLat(loc);character.node.style.display=mode==='first'?'none':'block';
-   if(mode!=='first'){character.paint(phase,playing,smoothAngle-m.getBearing(),s.grade,s.speed,mode);const n=mode==='chase'?115:mode==='drone'?96:62;marker.setOffset?.([0,n*(character.three?.14:.09)]);}
-  }
-  drawGuide(force);
+  drawGuide(true);
  }
+ positionAvatar(mode,true);
  if(force||now-lastUI>110){lastUI=now;updateStats()}
 }
 function pause(){playing=false;cancelAnimationFrame(raf);last=0;el('simPlay').textContent='▶ MULAI';updateCamera(true)}
@@ -966,7 +1027,7 @@ function loadRoute(){
  // Keep original corners and densify long segments to follow the changing view.
  guidePts=[];const step=Math.max(18,total/950);for(let i=0;i<pts.length-1;i++){const n=Math.max(1,Math.ceil((cum[i+1]-cum[i])/step));for(let j=0;j<n;j++){const f=j/n;guidePts.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f])}}guidePts.push(pts.at(-1));
  if(guidePts.length>2800){const q=guidePts;guidePts=Array.from({length:2800},(_,i)=>q[Math.round(i*(q.length-1)/2799)])}
- setLine();el('simPlay').disabled=!ready&&!mapFailed;updateCamera(true);getProfile(id,coords);
+ setLine();el('simPlay').disabled=false;updateCamera(true);getProfile(id,coords);
 }
 function tick(t){
  if(!playing)return;const dt=last?Math.min(.12,(t-last)/1000):0;last=t;
@@ -976,48 +1037,115 @@ function tick(t){
  if(simTime>=timing.at(-1).t-1e-6){dist=total;simTime=timing.at(-1).t;pause();say('Simulasi selesai. Anda mencapai garis finis.');return}
  raf=requestAnimationFrame(tick);
 }
-function setupLayers(){
- const empty={type:'FeatureCollection',features:[]};
- m.addSource('simLine',{type:'geojson',data:empty});
+function initialStyle(){
+ const dem={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Elevation: AWS Open Data / Mapzen'};
  const layout={'line-join':'round','line-cap':'round'};
- m.addLayer({id:'simRouteEdge',type:'line',source:'simLine',layout,paint:{'line-color':'#101927','line-width':['interpolate',['linear'],['zoom'],6,5,12,9,19,20],'line-opacity':1}});
- m.addLayer({id:'simRouteLine',type:'line',source:'simLine',layout,paint:{'line-color':'#d7ff39','line-width':['interpolate',['linear'],['zoom'],6,2.5,12,5,19,12],'line-opacity':1}});
- m.addSource('simEnds',{type:'geojson',data:empty});
- m.addLayer({id:'simEndMarkers',type:'circle',source:'simEnds',paint:{'circle-radius':6,'circle-color':['match',['get','name'],'START','#42e8b5','#ff925d'],'circle-stroke-width':2,'circle-stroke-color':'#172536'}});
+ // Route data is present from the first style render: no dependency on the map load event.
+ return {version:8,sources:{
+  sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri and contributors'},
+  simLine:{type:'geojson',data:lineFeature()},simEnds:{type:'geojson',data:endpoints()},dem:{...dem}
+ },layers:[
+  {id:'sat',type:'raster',source:'sat'},
+  {id:'simRouteEdge',type:'line',source:'simLine',layout,paint:{'line-color':'#101927','line-width':['interpolate',['linear'],['zoom'],6,5,12,10,19,22],'line-opacity':1}},
+  {id:'simRouteLine',type:'line',source:'simLine',layout,paint:{'line-color':'#d7ff39','line-width':['interpolate',['linear'],['zoom'],6,2.5,12,6,19,13],'line-opacity':1}},
+  {id:'simEndMarkers',type:'circle',source:'simEnds',paint:{'circle-radius':6,'circle-color':['match',['get','name'],'START','#42e8b5','#ff925d'],'circle-stroke-width':2,'circle-stroke-color':'#172536'}}
+ ]};
 }
 function setTerrain(){
  el('simTerrainLabel').textContent='Medan visual '+Number(el('simTerrain').value).toFixed(1)+'×';
- if(!m||!ready)return;try{m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});terrainSet=true}catch(e){terrainSet=false;console.warn('Terrain 3D:',e)}cameraHint();drawGuide(true);
+ if(backend!=='maplibre'||!m)return;
+ try{
+  if(!m.getSource('dem')||!m.getLayer('sat'))return;
+  m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});terrainSet=true;terrainAttempted=true;terrainError=false;
+ }catch(e){terrainSet=false;terrainError=true;console.warn('Terrain 3D (peta utama tetap aktif):',e)}
+ cameraHint();drawGuide(true);positionAvatar(el('simCamera').value,false);
+}
+function clearMap(){
+ ++mapEpoch;clearTimeout(stageTimer);stageTimer=0;const oldMap=m,oldLeaflet=leafletMap;
+ m=null;leafletMap=null;leafletRoute=null;leafletOutline=null;backend='none';nativeRoute=false;terrainSet=false;terrainLoaded=false;terrainError=false;terrainAttempted=false;
+ if(oldMap)try{oldMap.remove()}catch(e){console.warn(e)}
+ if(oldLeaflet)try{oldLeaflet.remove()}catch(e){console.warn(e)}
+ el('simMap').replaceChildren();
+}
+function startLeaflet(){
+ clearMap();const epoch=mapEpoch;
+ try{
+  if(!window.L)throw Error('Leaflet tidak tersedia');
+  const local=L.map('simMap',{zoomControl:true,attributionControl:true,zoomSnap:.25,preferCanvas:true});leafletMap=local;backend='leaflet';
+  const tiles=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,attribution:'Imagery © Esri and contributors'}).addTo(local);
+  const ll=pts.map(q=>[q[1],q[0]]);
+  local.setView(ll[0],16,{animate:false});
+  leafletOutline=L.polyline(ll,{color:'#101927',weight:10,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(local);
+  leafletRoute=L.polyline(ll,{color:'#d7ff39',weight:6,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(local);nativeRoute=true;
+  local.on('move zoom resize',()=>{if(epoch===mapEpoch&&backend==='leaflet'){drawGuide(true);positionAvatar(el('simCamera').value,false)}});
+  local.invalidateSize({animate:false});cameraHint();updateCamera(true);
+ }catch(e){console.warn('Peta cadangan:',e);clearMap();cameraHint();updateCamera(true)}
+}
+function startMapLibre(){
+ clearMap();const epoch=mapEpoch;
+ try{
+  if(!window.maplibregl)throw Error('MapLibre tidak tersedia');
+  const local=new maplibregl.Map({container:'simMap',center:sample(dist),zoom:16,maxPitch:75,renderWorldCopies:false,style:initialStyle()});
+  m=local;backend='maplibre';projectionFailures=0;
+  const current=()=>epoch===mapEpoch&&m===local&&!el('simOverlay').hidden;
+  try{local.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-right')}catch(e){console.warn('Kontrol peta:',e)}
+  // Projection and screen overlays are usable as soon as the map is constructed.
+  cameraHint();updateCamera(true);
+  const updateStyle=()=>{
+   if(!current())return;
+   if(!nativeRoute)setLine();
+   if(!terrainAttempted&&local.getSource('dem')&&local.getLayer('sat')){
+    // Terrain is optional; failure cannot switch off the route or runner.
+    terrainAttempted=true;setTerrain();
+   }
+   cameraHint();drawGuide(true);positionAvatar(el('simCamera').value,false);
+  };
+  local.on('style.load',updateStyle);
+  local.on('load',()=>{if(current()){updateStyle();updateCamera(true)}});
+  local.on('styledata',()=>{if(current()&&!terrainAttempted)updateStyle()});
+  local.on('error',e=>{
+   if(!current())return;
+   const id=e.sourceId||e.tile?.source||'';
+   if(id==='dem'||/terrarium|elevation-tiles|terrain/i.test(String(e.error?.message||''))){terrainError=true;terrainLoaded=false;cameraHint()}
+  });
+  local.on('sourcedata',e=>{
+   if(!current())return;
+   if(e.sourceId==='simLine'&&e.isSourceLoaded){nativeRoute=!!local.getLayer('simRouteLine');cameraHint();drawGuide(true)}
+   if(e.sourceId==='dem'&&e.isSourceLoaded&&terrainSet){try{terrainLoaded=Number.isFinite(local.queryTerrainElevation(sample(dist)));if(terrainLoaded)terrainError=false}catch(_){}cameraHint()}
+  });
+  local.on('render',()=>{if(current()){drawGuide();positionAvatar(el('simCamera').value,false)}});
+  local.on('move',()=>{if(current()&&!playing){drawGuide(true);positionAvatar(el('simCamera').value,false)}});
+  local.on('resize',()=>{if(current()){drawGuide(true);positionAvatar(el('simCamera').value,false);updateStats()}});
+  local.on('webglcontextlost',()=>{if(current())startLeaflet()});
+  try{local.getCanvas()?.addEventListener('webglcontextlost',e=>{e.preventDefault();if(current())startLeaflet()},{once:true})}catch(_){}
+  // Timed retry for style events missed; never disable active satellite map or overlays.
+  stageTimer=setTimeout(()=>{if(current()){try{updateStyle()}catch(e){console.warn(e)}if(!terrainLoaded){terrainError=true;cameraHint()}drawGuide(true);positionAvatar(el('simCamera').value,false)}},12000);
+  // If the style was ready synchronously, don't wait for another event.
+  if(local.getLayer('sat'))updateStyle();
+ }catch(e){console.warn('Peta 3D tidak tersedia; menggunakan satelit 2D:',e);startLeaflet()}
 }
 function open(){
  if(!el('simOverlay').hidden)return;returnFocus=document.activeElement;el('simOverlay').hidden=false;
  el('simRoute').replaceChildren(...RUN_CATEGORIES.map(c=>new Option(labelsForRoute(c),c)));el('simRoute').value=RUN_CATEGORIES.includes(activeCategory)?activeCategory:RUN_CATEGORIES[0];
- mapFailed=false;terrainSet=false;terrainError=false;terrainLoaded=false;ready=false;loadRoute();cameraHint();
- const dem={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Elevation: AWS Open Data / Mapzen'};
- try{
-  if(!window.maplibregl)throw Error('MapLibre tidak tersedia.');const local=new maplibregl.Map({container:'simMap',center:pts[0],zoom:15,maxPitch:75,renderWorldCopies:false,style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri and contributors'},dem:{...dem},shade:{...dem}},layers:[{id:'sat',type:'raster',source:'sat'},{id:'simHillshade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':.50,'hillshade-illumination-direction':315,'hillshade-shadow-color':'#182331','hillshade-highlight-color':'#e5e4cf','hillshade-accent-color':'#293d37'}}]}});m=local;
-  m.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-right');
-  m.on('error',e=>{if(m!==local)return;const id=e.sourceId||e.tile?.source||'';if(id==='dem'||id==='shade'||/terrarium|elevation-tiles/i.test(String(e.error?.message||''))){terrainError=true;cameraHint()}else if(!ready){el('simCameraHint').textContent='Peta sedang dimuat · periksa koneksi jika terlalu lama'}});
-  m.on('sourcedata',e=>{if(m===local&&e.sourceId==='dem'&&e.isSourceLoaded){try{terrainLoaded=Number.isFinite(m.queryTerrainElevation(sample(dist)));if(terrainLoaded)terrainError=false}catch(_){}cameraHint()}});
-  m.on('load',()=>{if(m!==local)return;try{ready=true;setTerrain();setupLayers();setLine();character=makeCharacter();marker=new maplibregl.Marker({element:character.node,anchor:'bottom',pitchAlignment:'viewport',rotationAlignment:'viewport',occludedOpacity:1}).setLngLat(sample(dist)).addTo(m);el('simPlay').disabled=false;updateCamera(true);cameraHint()}catch(e){console.warn('Simulator:',e);ready=false;mapFailed=true;el('simPlay').disabled=false;cameraHint();updateStats()}});
-  m.on('render',()=>{if(m===local)drawGuide()});m.on('resize',()=>{if(m===local){drawGuide(true);updateStats()}});
-  setTimeout(()=>{if(m===local&&!ready){mapFailed=true;el('simPlay').disabled=false;cameraHint();updateStats()}},12000);
- }catch(e){console.warn('Peta simulasi:',e);mapFailed=true;el('simPlay').disabled=false;cameraHint();updateStats()}
+ ready=true;guideOn=true;el('simLineVisibility').textContent='Garis panduan: ON';el('simLineVisibility').setAttribute('aria-pressed','true');
+ el('simAvatarLayer').replaceChildren();character=makeCharacter();el('simAvatarLayer').append(character.node);
+ loadRoute();startMapLibre();cameraHint();updateCamera(true);
 }
 function close(){
- pause();token++;ready=false;if(marker){marker.remove();marker=null}if(character){character.dispose();character=null}if(m){m.remove();m=null}el('simOverlay').hidden=true;el('simMap').replaceChildren();profile=null;timing=[];pts=[];guidePts=[];smoothAngle=null;if(returnFocus?.focus)returnFocus.focus();
+ pause();token++;ready=false;clearMap();if(character){character.dispose();character=null}el('simAvatarLayer').replaceChildren();el('simOverlay').hidden=true;profile=null;timing=[];pts=[];guidePts=[];smoothAngle=null;if(returnFocus?.focus)returnFocus.focus();
 }
 el('simOpen').onclick=open;el('simClose').onclick=close;el('simRoute').onchange=loadRoute;
-el('simPlay').onclick=()=>{if(!timing.length||(!ready&&!mapFailed))return;if(playing){pause();return}if(dist>=total-1e-5){dist=0;simTime=0;km=0}playing=true;last=0;el('simPlay').textContent='⏸ JEDA';say('Simulasi rute dimulai');updateCamera(true);raf=requestAnimationFrame(tick)};
+el('simPlay').onclick=()=>{if(!timing.length||!ready)return;if(playing){pause();return}if(dist>=total-1e-5){dist=0;simTime=0;km=0}playing=true;last=0;el('simPlay').textContent='⏸ JEDA';say('Simulasi rute dimulai');updateCamera(true);raf=requestAnimationFrame(tick)};
 el('simReset').onclick=()=>{pause();dist=0;simTime=0;phase=0;km=0;updateCamera(true)};
 el('simProgress').oninput=()=>{if(!timing.length)return;dist=total*Number(el('simProgress').value)/1000;simTime=atTiming(timing,dist,'d').t;km=Math.floor(dist/1000);if(dist>=total&&playing)pause();else updateCamera(true)};
 el('simPace').onchange=()=>{if(timing.length){resetTiming();updateCamera(true)}};
 el('simCamera').onchange=()=>updateCamera(true);el('simTerrain').oninput=setTerrain;
-el('simQuality').onchange=()=>{const q=el('simQuality').value;el('simTerrain').value={low:1,medium:1.4,high:1.8,ultra:2.4}[q];setTerrain();if(m&&ready){m.setLayoutProperty('simHillshade','visibility',q==='low'?'none':'visible');m.setPaintProperty('sat','raster-resampling',q==='low'?'nearest':'linear')}};
+el('simQuality').onchange=()=>{const q=el('simQuality').value;el('simTerrain').value={low:1,medium:1.4,high:1.8,ultra:2.4}[q];setTerrain();if(backend==='maplibre'&&m){try{m.setPaintProperty('sat','raster-resampling',q==='low'?'nearest':'linear')}catch(_){}}updateCamera(true)};
+el('simMapMode').onclick=()=>{if(backend==='maplibre')startLeaflet();else startMapLibre()};
 el('simLineVisibility').onclick=()=>{guideOn=!guideOn;el('simLineVisibility').textContent='Garis panduan: '+(guideOn?'ON':'OFF');el('simLineVisibility').setAttribute('aria-pressed',String(guideOn));cameraHint();drawGuide(true)};
 el('simVoice').onclick=()=>{voice=!voice;el('simVoice').textContent=voice?'🔊 Suara':'🔇 Suara';say('Suara simulasi aktif')};
 el('simRetry').onclick=()=>{if(pts.length)getProfile(++token,categoryCoords(cat))};
-window.addEventListener('resize',()=>{if(!el('simOverlay').hidden){m?.resize();updateCamera(true)}});
+window.addEventListener('resize',()=>{if(!el('simOverlay').hidden){try{m?.resize();leafletMap?.invalidateSize({animate:false})}catch(_){}updateCamera(true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('simOverlay').hidden)close()});
 })();
 </script>
