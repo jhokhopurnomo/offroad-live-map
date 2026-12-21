@@ -697,27 +697,329 @@ document.addEventListener('fullscreenchange',updateFullscreenButton);
 document.addEventListener('webkitfullscreenchange',updateFullscreenButton);
 map.on('click',()=>{});window.addEventListener('beforeunload',()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId)});setTimeout(()=>map.invalidateSize(),500);
 </script><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<style>#simOverlay{position:fixed;inset:0;z-index:99999;background:#101820;color:white;display:flex;flex-direction:column;font:14px system-ui}#simOverlay[hidden]{display:none}#simMap{flex:1;min-height:180px;position:relative}#simOverlay header,#simControls{padding:10px;background:#101820;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#simOverlay button,#simOverlay select{background:#24394b;color:white;border:1px solid #52677a;border-radius:8px;padding:9px;max-width:100%}#simProgress{width:100%}#simStats{font-weight:bold;flex:1}#simNotice{font-size:11px;color:#cbd5e1;width:100%}#simOpen{background:#7138b5;color:white}.simAvatar{pointer-events:none;filter:drop-shadow(0 2px 2px #000);z-index:5}.simAvatar svg{overflow:visible}.simAvatar .leg,.simAvatar .arm{transform-box:view-box;transform-origin:32px 43px}.simAvatar .arm{transform-origin:32px 26px}.simAvatar.running .a{animation:simStride .36s ease-in-out infinite alternate}.simAvatar.running .b{animation:simStride .36s ease-in-out infinite alternate-reverse}.simAvatar.running svg{animation:simBounce .36s ease-in-out infinite alternate}@keyframes simStride{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}@keyframes simBounce{from{translate:0 0}to{translate:0 -4px}}</style>
-<section id="simOverlay" hidden aria-label="Simulasi rute 3D"><header><strong>🏃 3D CINEMATIC PRO</strong><select id="simRoute" aria-label="Rute"></select><button id="simClose">✕ TUTUP</button></header><div id="simMap"></div><div id="simControls"><button id="simPlay">▶ MULAI</button><button id="simReset">↺ ULANG</button><select id="simSpeed" aria-label="Kecepatan simulasi"><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option><option value="50">50×</option><option value="100">100×</option></select><select id="simCamera" aria-label="Kamera"><option value="chase">Kamera belakang</option><option value="drone">Drone</option><option value="overview">Seluruh rute</option><option value="first">First person</option></select><select id="simQuality" aria-label="Kualitas"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="ultra">Ultra</option></select><label>Medan <input id="simTerrain" type="range" min="1" max="3" step="0.1" value="1.5"></label><button id="simVoice">🔇 Suara</button><input id="simProgress" type="range" min="0" max="1000" value="0" aria-label="Progres"><div id="simStats"></div><div id="simNotice">SIMULASI — bukan GPS asli. Memerlukan internet dan WebGL.</div></div></section>
+<style>
+#simOverlay{position:fixed;inset:0;z-index:99999;background:#0c1723;color:#f4f8fc;display:flex;flex-direction:column;font:14px system-ui,sans-serif;overflow:hidden}
+#simOverlay[hidden]{display:none}
+#simOverlay header{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#101e2d}
+#simOverlay header strong{font-size:14px;flex:1;white-space:nowrap}
+#simOverlay button,#simOverlay select{font:600 12px system-ui,sans-serif;background:#24394b;color:white;border:1px solid #526b80;border-radius:7px;padding:8px;max-width:100%;min-height:33px}
+#simOverlay button:disabled{opacity:.5;cursor:not-allowed}
+#simOverlay #simPlay{background:#c7ff42;color:#101b23;border-color:#c7ff42}
+#simMapStage{position:relative;isolation:isolate;flex:1 1 auto;min-height:150px;background:#172b33;overflow:hidden}
+#simMap{position:absolute;inset:0}
+#simRouteGuide{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#simMap .maplibregl-marker{z-index:4}
+#simMap .maplibregl-control-container{position:relative;z-index:5}
+#simMini{position:absolute;top:10px;left:10px;z-index:6;background:rgba(9,20,31,.88);border:1px solid #6b8791;border-radius:9px;padding:6px 7px;pointer-events:none}
+#simMini canvas{display:block;width:132px;height:83px}
+#simMini strong{font-size:10px;color:#d9fda5;letter-spacing:.06em}
+#simCameraHint{position:absolute;bottom:26px;left:10px;z-index:6;border-radius:6px;background:#0c1723d9;padding:5px 8px;font-size:11px;pointer-events:none;max-width:85%}
+#simControls{flex:none;max-height:47vh;max-height:47dvh;overflow:auto;padding:9px 12px calc(10px + env(safe-area-inset-bottom));background:#101e2d;display:grid;gap:7px}
+#simToolbar{display:flex;flex-wrap:wrap;align-items:end;gap:6px}
+#simToolbar label{display:flex;flex-direction:column;gap:3px;font-size:10px;color:#c1d2e1;flex:0 1 auto;font-weight:600}
+#simToolbar label input[type=range]{width:84px;height:28px;accent-color:#c7ff42}
+#simProgress{width:100%;accent-color:#c7ff42;margin:0;height:18px}
+#simProgressLine{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;color:#dce8f1}
+#simProgressLine span{min-width:58px;text-align:right}
+#simStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#simStats>div{border:1px solid #304657;border-radius:7px;background:#142838;padding:6px 8px;min-width:0}
+#simStats small{display:block;color:#a9bfd2;font-size:10px;line-height:1.15;margin-bottom:3px}
+#simStats b{font-size:16px;font-variant-numeric:tabular-nums;display:block;white-space:nowrap;color:#f2f8fc;line-height:1.18}
+#simStats b.accent{color:#d4ff78}
+#simProfileRow{display:flex;align-items:center;gap:9px;background:#142838;border:1px solid #304657;border-radius:7px;padding:4px 8px}
+#simProfileRow>div{font-size:10px;color:#b8cad9;max-width:112px;flex:none}
+#simProfileRow strong{display:block;font-size:11px;color:#d4ff78}
+#simProfileCanvas{flex:1;min-width:0;width:100%;height:46px;display:block}
+#simNotice{font-size:10px;line-height:1.35;color:#c2d3e1}
+#simRetry{min-height:27px!important;padding:4px 6px!important;font-size:10px!important}
+#simOpen{background:#7138b5;color:white}
+.simAvatar{pointer-events:none;display:block}
+.simAvatar canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #0008)}
+@media(max-width:650px){#simOverlay header{padding:7px;gap:5px}#simOverlay header strong{font-size:11px;white-space:normal}#simOverlay header select{max-width:46%;font-size:11px}#simControls{padding:6px 7px calc(7px + env(safe-area-inset-bottom));max-height:55dvh;gap:5px}#simStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#simStats>div{padding:4px 5px}#simStats b{font-size:13px}#simStats small{font-size:9px}#simToolbar{gap:4px}#simToolbar button,#simToolbar select{font-size:10px;padding:5px;min-height:29px}#simToolbar label{font-size:9px}#simMini canvas{width:95px;height:64px}#simMini{top:7px;left:7px}#simProfileRow{padding:3px 6px}#simProfileCanvas{height:36px}#simCameraHint{font-size:9px}}
+</style>
+<section id="simOverlay" hidden aria-label="Simulasi rute 3D WRC">
+<header><strong>WRC · SIMULATOR 3D</strong><select id="simRoute" aria-label="Pilih rute simulasi"></select><button id="simClose">✕ TUTUP</button></header>
+<div id="simMapStage"><div id="simMap"></div><canvas id="simRouteGuide" aria-hidden="true"></canvas><div id="simMini"><strong>RUTE &amp; POSISI</strong><canvas id="simMiniCanvas" aria-label="Pratinjau lintasan"></canvas></div><div id="simCameraHint">Memuat peta 3D…</div></div>
+<div id="simControls">
+<div id="simToolbar">
+<button id="simPlay" disabled>▶ MULAI</button><button id="simReset">↺ ULANG</button>
+<label>Percepatan waktu<select id="simSpeed"><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option><option value="50">50×</option><option value="100">100×</option></select></label>
+<label>Pace dasar (datar)<select id="simPace"><option value="5">5:00 /km</option><option value="6" selected>6:00 /km</option><option value="7">7:00 /km</option><option value="8">8:00 /km</option><option value="10">10:00 /km</option></select></label>
+<label>Kamera<select id="simCamera"><option value="chase">Belakang</option><option value="drone">Drone</option><option value="overview">Seluruh rute</option><option value="first">First person</option></select></label>
+<label>Detail<select id="simQuality"><option value="low">Hemat</option><option value="medium">Sedang</option><option value="high" selected>Tinggi</option><option value="ultra">Ultra</option></select></label>
+<label><span id="simTerrainLabel">Medan visual 1.8×</span><input id="simTerrain" aria-label="Pembesaran medan visual" type="range" min="1" max="3" step="0.1" value="1.8"></label>
+<button id="simLineVisibility" aria-pressed="true">Garis panduan: ON</button><button id="simVoice">🔇 Suara</button>
+</div>
+<div id="simProgressLine"><input id="simProgress" type="range" min="0" max="1000" value="0" aria-label="Posisi pada rute"><span id="simPercent">0%</span></div>
+<div id="simStats">
+<div><small>Jarak tempuh</small><b id="simDistance" class="accent">0.00 km</b></div>
+<div><small>Sisa jarak</small><b id="simRemaining">—</b></div>
+<div><small>Waktu simulasi</small><b id="simElapsed">00:00</b></div>
+<div><small>Kecepatan estimasi</small><b id="simKmh" class="accent">—</b></div>
+<div><small>Pace estimasi</small><b id="simCurrentPace" class="accent">—</b></div>
+<div><small>Pace rata-rata</small><b id="simAvgPace">—</b></div>
+<div><small>Elevasi medan</small><b id="simAltitude" class="accent">—</b></div>
+<div><small>Elevasi naik D+</small><b id="simGain">—</b></div>
+<div><small>Elevasi turun D−</small><b id="simLoss">—</b></div>
+<div><small>Kemiringan</small><b id="simGrade">—</b></div>
+</div>
+<div id="simProfileRow"><div><strong>PROFIL ELEVASI</strong><span id="simProfileInfo">Memuat terrain…</span></div><canvas id="simProfileCanvas" aria-label="Profil elevasi dan posisi pelari"></canvas><button id="simRetry" hidden>Muat ulang</button></div>
+<div id="simNotice">Simulasi, bukan GPS atau catatan lomba. Pace dan kecepatan menunjukkan estimasi di titik rute, termasuk saat dijeda; bukan prediksi performa.</div>
+</div>
+</section>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-(()=>{const el=id=>document.getElementById(id);let m=null,ready=false,playing=false,raf=0,last=0,dist=0,total=0,pts=[],cum=[],voice=false,km=0,actor=null,renderer=null,scene=null,camera=null,legs=[],arms=[],phase=0,loc=null,angle=0,cat='',terrainOK=false,avatar=null;
-const notice=t=>el('simNotice').textContent=t;const say=t=>{if(voice&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)}};
-function distance(a,b){const r=Math.PI/180,d=(b[1]-a[1])*r,e=(b[0]-a[0])*r;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(d/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(e/2)**2)))}
-function sample(d){let i=1;while(i<cum.length-1&&cum[i]<d)i++;const a=pts[i-1],b=pts[i],f=Math.max(0,Math.min(1,(d-cum[i-1])/(cum[i]-cum[i-1]||1)));return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
-function bearing(a,b){return Math.atan2((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1])*180/Math.PI}
-let knees=[],elbows=[],ankles=[],body=null,shadow=null,head=null,modelOK=false,smoothAngle=null;
-function disposeModel(){if(scene){const gs=new Set(),ms=new Set();scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>ms.add(x))});gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose())}scene=null;actor=null;modelOK=false;}
-function model(){disposeModel();const T=THREE;scene=new T.Scene();camera=new T.Camera();actor=new T.Group();scene.add(actor);scene.add(new T.HemisphereLight(0xffffff,0x52604a,2.2));const sun=new T.DirectionalLight(0xffe5c5,2.8);sun.position.set(4,-5,9);scene.add(sun);legs=[];arms=[];knees=[];elbows=[];ankles=[];const mat=(c,r=.75)=>new T.MeshStandardMaterial({color:c,roughness:r});const shirt=mat(0xff6420),skin=mat(0xc58a61),shorts=mat(0x172334),shoe=mat(0xf1f5f9),hair=mat(0x25201d),trim=mat(0x111827),white=mat(0xffffff);function group(x,y,z,parent){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}function mesh(g,ma,x,y,z,parent=actor){const o=new T.Mesh(g,ma);o.position.set(x,y,z);parent.add(o);return o}function oval(ma,x,y,z,sx,sy,sz,parent){const o=mesh(new T.SphereGeometry(1,24,16),ma,x,y,z,parent);o.scale.set(sx,sy,sz);return o}function bone(ma,r1,r2,len,parent){const o=mesh(new T.CylinderGeometry(r1,r2,len,16),ma,0,0,-len/2,parent);o.rotation.x=Math.PI/2;return o}shadow=mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25,depthWrite:false}),0,0,.015);shadow.scale.set(.32,.48,1);body=group(0,0,0,actor);{const torso=group(0,0,1.03,body);torso.rotation.x=.10;oval(shirt,0,0,.24,.22,.125,.31,torso);oval(shirt,0,0,.42,.245,.12,.13,torso);oval(shorts,0,0,-.04,.18,.12,.13,torso);mesh(new T.BoxGeometry(.15,.008,.10),white,0,-.126,.25,torso);oval(skin,0,0,.53,.065,.065,.10,torso);head=group(0,0,.65,torso);oval(skin,0,0,0,.105,.095,.135,head);oval(hair,0,-.014,.065,.108,.098,.075,head);oval(skin,0,.093,-.015,.027,.035,.035,head);for(const side of [-1,1]){oval(skin,side*.105,0,0,.022,.028,.042,head);oval(trim,side*.037,.086,.025,.012,.009,.008,head);const hip=group(side*.10,0,.94,body);legs.push(hip);bone(shorts,.095,.075,.24,hip);bone(skin,.075,.055,.20,group(0,0,-.24,hip));const knee=group(0,0,-.44,hip);knees.push(knee);oval(skin,0,0,0,.06,.06,.065,knee);bone(skin,.058,.035,.42,knee);const ankle=group(0,0,-.42,knee);ankles.push(ankle);oval(shoe,0,.065,-.035,.065,.14,.055,ankle);oval(trim,0,.065,-.067,.067,.14,.015,ankle);const shoulder=group(side*.23,0,.40,torso);arms.push(shoulder);oval(shirt,0,0,-.04,.085,.085,.11,shoulder);bone(skin,.052,.038,.25,group(0,0,-.05,shoulder));const elbow=group(0,0,-.30,shoulder);elbows.push(elbow);bone(skin,.04,.027,.23,elbow);oval(skin,0,0,-.25,.04,.035,.065,elbow)}}modelOK=true;}
-function addActor(){if(!window.THREE)return;model();m.addLayer({id:'simActor',type:'custom',renderingMode:'3d',onAdd(map,gl){renderer=new THREE.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},render(gl,matrix){if(!loc||!actor||el('simCamera').value==='first')return;const mode=el('simCamera').value;const altitude=terrainOK?(m.queryTerrainElevation(loc)||0):0;const p=maplibregl.MercatorCoordinate.fromLngLat(loc,altitude+.08),s=p.meterInMercatorCoordinateUnits();const metersPerPixel=40075016.686*Math.cos(loc[1]*Math.PI/180)/(512*Math.pow(2,m.getZoom()));const scale=Math.max(1,metersPerPixel*(mode==='chase'?65:mode==='drone'?42:28)/1.75);const transform=new THREE.Matrix4().makeTranslation(p.x,p.y,p.z).scale(new THREE.Vector3(s*scale,-s*scale,s*scale)).multiply(new THREE.Matrix4().makeRotationZ(-angle*Math.PI/180));camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(transform);const run=playing;body.position.z=run?.045*(1-Math.cos(phase*2)):0;body.rotation.y=run?.045*Math.sin(phase):0;legs.forEach((l,i)=>{const q=phase+i*Math.PI;l.rotation.x=run?Math.sin(q)*.72:0;knees[i].rotation.x=run?-Math.max(0,Math.sin(q+.7))*1.25:0;ankles[i].rotation.x=run?.25*Math.cos(q):0;arms[i].rotation.x=run?-Math.sin(q)*.55:0;elbows[i].rotation.x=.95+(run?.20*Math.sin(q):0)});renderer.resetState();renderer.render(scene,camera)}})}
-function makeAvatar(){if(avatar)avatar.remove();const node=document.createElement('div');node.className='simAvatar';node.innerHTML=`<svg viewBox="0 0 64 76" width="48" height="57" aria-label="Pelari"><ellipse cx="32" cy="68" rx="17" ry="5" fill="#000" opacity=".45"/><g stroke="#172033" stroke-width="7" stroke-linecap="round" fill="none"><path class="leg a" d="M29 43 L20 54 L28 66"/><path class="leg b" d="M35 43 L45 54 L37 66"/></g><g stroke="#f4bd91" stroke-width="6" stroke-linecap="round" fill="none"><path class="arm a" d="M24 26 L15 37 L24 42"/><path class="arm b" d="M40 26 L49 37 L40 42"/></g><path d="M23 22 Q32 18 41 22 L40 43 Q32 48 24 43Z" fill="#ff762c" stroke="white" stroke-width="2"/><circle cx="32" cy="12" r="9" fill="#f4bd91" stroke="white" stroke-width="1.5"/><path d="M24 10 Q32 0 40 10" fill="#172033"/><path d="M27 30 H37" stroke="white" stroke-width="3"/></svg>`;avatar=new maplibregl.Marker({element:node,anchor:'bottom',pitchAlignment:'viewport',rotationAlignment:'viewport'}).setLngLat(pts[0]).addTo(m)}
-function loadRoute(){cat=el('simRoute').value;pts=categoryCoords(cat).map(p=>[+p[0],+p[1]]);cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+distance(pts[i-1],pts[i]));total=cum.at(-1);dist=0;km=0;playing=false;el('simPlay').textContent='▶ MULAI';if(!ready)return;const geo={type:'Feature',geometry:{type:'LineString',coordinates:pts}};m.getSource('simLine').setData(geo);m.setPaintProperty('simRouteLine','line-color',routeColors[cat]);if(m.getLayer('simActor'))m.removeLayer('simActor');if(renderer){renderer.dispose();renderer=null}try{addActor()}catch(e){modelOK=false;console.warn("Model 3D tidak tersedia",e)}makeAvatar();update(true)}
-function update(force=false){if(!ready||!pts.length)return;loc=sample(dist);const a=sample(Math.max(0,dist-5)),b=sample(Math.min(total,dist+12));const target=bearing(a,b);if(force||smoothAngle===null)smoothAngle=target;else smoothAngle+=(((target-smoothAngle+540)%360)-180)*.15;angle=smoothAngle;m.getSource('simDot').setData({type:'Feature',geometry:{type:'Point',coordinates:loc}});const mode=el('simCamera').value;if(avatar){avatar.setLngLat(loc);const node=avatar.getElement();node.classList.toggle('running',playing);node.style.display=(modelOK||mode==='first')?'none':'';}if(mode==='overview'){if(force){const bounds=new maplibregl.LngLatBounds();pts.forEach(p=>bounds.extend(p));m.fitBounds(bounds,{padding:55,pitch:35,bearing:0,duration:0})}}else m.jumpTo({center:mode==='first'?sample(Math.min(total,dist+18)):loc,zoom:mode==='first'?20:mode==='chase'?19:17,pitch:mode==='first'?78:mode==='chase'?72:58,bearing:angle});el('simProgress').value=total?Math.round(dist/total*1000):0;el('simStats').textContent=`${(dist/1000).toFixed(2)} / ${(total/1000).toFixed(2)} km • Sisa ${((total-dist)/1000).toFixed(2)} km • ${Math.round(dist/total*100)}%`;m.triggerRepaint()}
-function tick(t){if(!playing)return;const dt=last?Math.min(.1,(t-last)/1000):0;last=t;const speed=3;dist=Math.min(total,dist+dt*speed*Number(el('simSpeed').value));phase+=dt*10.5;update();if(Math.floor(dist/1000)>km){km=Math.floor(dist/1000);say('Anda mencapai kilometer '+km)}if(dist>=total){playing=false;if(avatar)avatar.getElement().classList.remove('running');el('simPlay').textContent='▶ MULAI';say('Simulasi selesai. Anda mencapai garis finis.');return}raf=requestAnimationFrame(tick)}
-function pause(){playing=false;if(avatar)avatar.getElement().classList.remove('running');cancelAnimationFrame(raf);el('simPlay').textContent='▶ MULAI'}
-function open(){el('simOverlay').hidden=false;el('simRoute').replaceChildren(...Object.keys(routeColors).map(c=>new Option(c==='trailrun'?'TRAIL RUN 20K':labelsForRoute(c),c)));el('simRoute').value=activeCategory;try{if(!window.maplibregl)throw Error('Library peta tidak tersedia');m=new maplibregl.Map({container:'simMap',center:categoryCoords(activeCategory)[0],zoom:15,maxPitch:80,style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri and contributors'},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Elevation: AWS Open Data / Mapzen'}},layers:[{id:'sat',type:'raster',source:'sat'}]}});m.addControl(new maplibregl.NavigationControl());m.on('error',e=>notice('Sebagian data peta gagal dimuat. Periksa internet.'));m.on('load',()=>{ready=true;try{m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});terrainOK=true}catch(e){terrainOK=false}const empty={type:'FeatureCollection',features:[]};m.addSource('simLine',{type:'geojson',data:empty});m.addLayer({id:'simRouteEdge',type:'line',source:'simLine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#111827','line-width':['interpolate',['linear'],['zoom'],12,4,19,18],'line-opacity':.85}});m.addLayer({id:'simRouteLine',type:'line',source:'simLine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a855f7','line-width':['interpolate',['linear'],['zoom'],12,2,19,12]}});m.addSource('simDot',{type:'geojson',data:empty});m.addLayer({id:'simDotLayer',type:'circle',source:'simDot',paint:{'circle-radius':0,'circle-color':'#fff','circle-stroke-color':'#7138b5','circle-stroke-width':0}});loadRoute();notice('SIMULASI — bukan GPS asli. '+'Karakter 3D prosedural; ukuran diperbesar untuk kamera jauh. Medan dapat dilebihkan secara visual.')})}catch(e){notice('Simulator tidak dapat dibuka: '+e.message)}}
-el('simTerrain').oninput=()=>{if(m&&ready&&terrainOK)m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});};el('simQuality').onchange=()=>{const q=el('simQuality').value;el('simTerrain').value={low:1,medium:1.2,high:1.5,ultra:2}[q];el('simTerrain').oninput();if(m&&ready){m.setPaintProperty('simRouteEdge','line-opacity',q==='low'?0:.85);m.setPaintProperty('sat','raster-resampling',q==='low'?'nearest':'linear');}if(shadow)shadow.visible=q!=='low';};el('simOpen').onclick=open;el('simClose').onclick=()=>{pause();ready=false;if(avatar){avatar.remove();avatar=null}if(m){m.remove();m=null}disposeModel();smoothAngle=null;if(renderer){renderer.dispose();renderer=null}el('simOverlay').hidden=true};el('simRoute').onchange=()=>{pause();loadRoute()};el('simPlay').onclick=()=>{if(!ready)return;if(playing){pause();return}if(dist>=total){dist=0;km=0}playing=true;last=0;el('simPlay').textContent='⏸ JEDA';say('Simulasi rute dimulai');raf=requestAnimationFrame(tick)};el('simReset').onclick=()=>{pause();dist=0;km=0;update(true)};el('simProgress').oninput=()=>{dist=total*Number(el('simProgress').value)/1000;km=Math.floor(dist/1000);update()};el('simCamera').onchange=()=>update(true);el('simVoice').onclick=()=>{voice=!voice;el('simVoice').textContent=voice?'🔊 Suara':'🔇 Suara';say('Suara simulasi aktif')};})();
+(()=>{
+'use strict';
+const el=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), rad=Math.PI/180;
+const fmtKm=d=>(d/1000).toFixed(2)+' km',fmtM=h=>Math.round(h).toLocaleString('id-ID')+' m';
+function duration(s){s=Math.max(0,Math.round(s));let h=Math.floor(s/3600),m=Math.floor(s/60)%60,k=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(k).padStart(2,'0')}
+const paceFormat=s=>Number.isFinite(s)&&s>0?duration(s)+' /km':'—';
+function distance(a,b){const dy=(b[1]-a[1])*rad,dx=(b[0]-a[0])*rad;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(dy/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin(dx/2)**2)))}
+function bearing(a,b){return Math.atan2((b[0]-a[0])*Math.cos(a[1]*rad),b[1]-a[1])/rad}
+function indexAt(a,x,key){let lo=1,hi=a.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(a[mid][key]<x)lo=mid+1;else hi=mid}return lo}
+function buildTiming(total,profile,basePace){
+ const source=profile?profile.points:[{d:0,h:null},{d:total,h:null}];
+ const scale=profile?total/profile.total:1,base=1000/(basePace*60),out=[{d:0,t:0,h:source[0].h,gain:0,loss:0,grade:profile?0:null,speed:base}];
+ for(let i=1;i<source.length;i++){
+  const a=out.at(-1),b=source[i],d=i===source.length-1?total:b.d*scale,ds=d-a.d;if(ds<=0)continue;
+  const dh=profile?b.h-a.h:0,grade=dh/ds;
+  // Illustrative effort model: climb slower, gentle descent faster, steep descent slower.
+  const factor=grade>=0?1/(1+5*grade):1+Math.min(.14,-grade*1.5)-Math.max(0,-grade-.09)*3.2;
+  const speed=base*clamp(factor,.30,1.14);
+  out.push({d,t:a.t+ds/speed,h:b.h,gain:a.gain+Math.max(0,dh),loss:a.loss+Math.max(0,-dh),grade:profile?grade:null,speed});
+ }
+ return out;
+}
+function atTiming(a,x,key){
+ const i=indexAt(a,x,key),u=a[i-1],v=a[i],f=clamp((x-u[key])/(v[key]-u[key]||1),0,1),mix=k=>u[k]+(v[k]-u[k])*f;
+ return {d:mix('d'),t:mix('t'),h:u.h===null?null:mix('h'),gain:mix('gain'),loss:mix('loss'),grade:v.grade,speed:v.speed};
+}
+let m=null,ready=false,playing=false,raf=0,last=0,lastUI=0,lastCamera=0,lastGuide=0,pts=[],cum=[],guidePts=[],total=0,
+ cat='',profile=null,timing=[],dist=0,simTime=0,phase=0,smoothAngle=null,km=0,token=0,voice=false,guideOn=true,
+ marker=null,character=null,terrainSet=false,terrainError=false,terrainLoaded=false,profileState='',returnFocus=null,miniBounds=null,mapFailed=false;
+function sample(d){
+ if(!pts.length)return null;let lo=1,hi=cum.length-1;while(lo<hi){const j=(lo+hi)>>1;if(cum[j]<d)lo=j+1;else hi=j}
+ const a=pts[lo-1],b=pts[lo],f=clamp((d-cum[lo-1])/(cum[lo]-cum[lo-1]||1),0,1);
+ return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+}
+function say(t){if(voice&&window.speechSynthesis&&window.SpeechSynthesisUtterance){try{const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)}catch(e){}}}
+function makeCanvas(id){const c=el(id),w=Math.round(c.clientWidth),h=Math.round(c.clientHeight);if(w<2||h<2)return null;const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}const ctx=c.getContext('2d');if(!ctx)return null;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h}}
+function polyline(ctx,points,outer,inner,width){if(!points.length)return;ctx.beginPath();let started=false;for(const p of points){if(!p){started=false;continue}if(!started){ctx.moveTo(p[0],p[1]);started=true}else ctx.lineTo(p[0],p[1])}ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=outer;ctx.lineWidth=width+4;ctx.stroke();ctx.strokeStyle=inner;ctx.lineWidth=width;ctx.stroke()}
+function drawMini(){
+ const c=makeCanvas('simMiniCanvas');if(!c||!miniBounds||!pts.length)return;const {ctx,w,h}=c,b=miniBounds;
+ const scale=Math.min((w-14)/Math.max(b.xmax-b.xmin,1e-7),(h-14)/Math.max(b.ymax-b.ymin,1e-7)),cx=(b.xmin+b.xmax)/2,cy=(b.ymin+b.ymax)/2;
+ const pr=p=>[w/2+(p[0]*b.cos-cx)*scale,h/2-(p[1]-cy)*scale];
+ polyline(ctx,pts.map(pr),'#060d14','#d4ff50',2.3);
+ function dot(p,color,r){const [x,y]=pr(p);ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#142027';ctx.stroke()}
+ dot(pts[0],'#48e6b1',3);dot(pts.at(-1),'#f89857',3);dot(sample(dist),'#fff',4.5);
+}
+function drawGuide(force=false){
+ if(!force&&performance.now()-lastGuide<85)return;lastGuide=performance.now();
+ const c=makeCanvas('simRouteGuide');if(!c||!ready||!m||!guideOn||!guidePts.length)return;
+ const {ctx,w,h}=c, projected=[];let prior=null;
+ for(const q of guidePts){
+  let p;try{p=m.project(q)}catch(e){p=null}
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.x)>w*4||Math.abs(p.y)>h*4){projected.push(null);prior=null;continue}
+  if(prior&&Math.hypot(p.x-prior.x,p.y-prior.y)>Math.max(w,h)*2)projected.push(null);
+  projected.push([p.x,p.y]);prior=p;
+ }
+ // A deliberately visible screen-space guide may cross a ridge; use native draped line when guide is OFF.
+ polyline(ctx,projected,'rgba(6,14,22,.78)','rgba(213,255,70,.92)',el('simCamera').value==='overview'?2.5:4);
+}
+function drawProfile(s){
+ const c=makeCanvas('simProfileCanvas');if(!c)return;const {ctx,w,h}=c;
+ if(!profile){ctx.fillStyle='#a9bfd2';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(profileState==='error'?'Elevasi tidak tersedia':'Menunggu data elevasi',w/2,h/2+3);return}
+ const lo=profile.min,hi=profile.max,range=Math.max(1,hi-lo),x=d=>4+(w-8)*d/profile.total,y=v=>4+(h-12)*(hi-v)/range;
+ ctx.beginPath();ctx.moveTo(4,h-3);for(const p of profile.points)ctx.lineTo(x(p.d),y(p.h));ctx.lineTo(w-4,h-3);ctx.closePath();ctx.fillStyle='#84c94638';ctx.fill();
+ polyline(ctx,profile.points.map(p=>[x(p.d),y(p.h)]),'#152b34','#c6f56f',1.6);
+ const px=x(s.d/total*profile.total),py=y(s.h);ctx.beginPath();ctx.moveTo(px,2);ctx.lineTo(px,h-2);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.arc(px,py,3.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+}
+function updateStats(){
+ if(!timing.length)return;const s=atTiming(timing,dist,'d');
+ el('simDistance').textContent=fmtKm(dist);el('simRemaining').textContent=fmtKm(Math.max(0,total-dist));el('simElapsed').textContent=duration(simTime);
+ el('simKmh').textContent=(s.speed*3.6).toFixed(1)+' km/h';
+ el('simCurrentPace').textContent=paceFormat(1000/s.speed);
+ el('simAvgPace').textContent=dist>1?paceFormat(simTime*1000/dist):'—';
+ el('simAltitude').textContent=profile?fmtM(s.h):'—';el('simGain').textContent=profile?'+'+fmtM(s.gain):'—';
+ el('simLoss').textContent=profile?'−'+fmtM(s.loss):'—';el('simGrade').textContent=profile?(s.grade>=0?'+':'')+(s.grade*100).toFixed(1)+'%':'—';
+ el('simPercent').textContent=Math.round(dist/total*100)+'%';el('simProgress').value=Math.round(dist/total*1000);
+ drawMini();drawProfile(s);
+}
+function resetTiming(){timing=buildTiming(total,profile,Number(el('simPace').value));simTime=atTiming(timing,dist,'d').t;}
+async function getProfile(id,coords){
+ profileState='loading';el('simRetry').hidden=true;el('simProfileInfo').textContent='Memuat terrain…';updateStats();
+ try{
+  if(!window.wrcElevation?.getProfile)throw Error('Modul elevasi tidak tersedia');
+  const p=await window.wrcElevation.getProfile(coords,(n,t)=>{if(id===token)el('simProfileInfo').textContent='Terrain '+n+'/'+t;});
+  if(id!==token||el('simOverlay').hidden)return;
+  profile=p;profileState='ready';resetTiming();
+  el('simProfileInfo').textContent=fmtM(p.min)+' – '+fmtM(p.max)+' · D+ '+Math.round(p.gain)+' m';
+  updateStats();
+ }catch(e){if(id!==token)return;profileState='error';el('simProfileInfo').textContent='Profil gagal dimuat';el('simRetry').hidden=false;updateStats();console.warn('Simulasi elevasi:',e);}
+}
+function makeCharacter(){
+ const node=document.createElement('div');node.className='simAvatar';node.setAttribute('aria-label','Animasi pelari');
+ let canvas=document.createElement('canvas');node.append(canvas);let renderer=null,scene=null,cam=null,root=null,hips=null,torso=null,head=null,legs=[],arms=[],three=false;
+ const T=window.THREE;
+ try{
+  if(!T)throw Error('Three.js tidak tersedia');
+  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);
+  if(T.SRGBColorSpace)renderer.outputColorSpace=T.SRGBColorSpace;
+  scene=new T.Scene();cam=new T.PerspectiveCamera(32,1,0.05,30);cam.position.set(2.6,1.6,-4.3);cam.lookAt(0,.95,0);
+  root=new T.Group();scene.add(root);scene.add(new T.HemisphereLight(0xe5f5ff,0x55656b,2.25));
+  const key=new T.DirectionalLight(0xfff1d7,2.6);key.position.set(2,5,3);scene.add(key);
+  const rim=new T.DirectionalLight(0xd9efff,1.1);rim.position.set(-3,2,-3);scene.add(rim);
+  const mat=(c,r=.8)=>new T.MeshStandardMaterial({color:c,roughness:r});const skin=mat(0xbe855f),top=mat(0xf56b26),shorts=mat(0x162339),shoe=mat(0xe8f1f7),sole=mat(0x262c36),hair=mat(0x232226),trim=mat(0xc8f446);
+  const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
+  const mesh=(parent,geo,ma,x,y,z)=>{const o=new T.Mesh(geo,ma);o.position.set(x,y,z);parent.add(o);return o};
+  const oval=(parent,ma,x,y,z,sx,sy,sz)=>{const o=mesh(parent,new T.SphereGeometry(1,16,12),ma,x,y,z);o.scale.set(sx,sy,sz);return o};
+  const limb=(parent,ma,r1,r2,len)=>mesh(parent,new T.CylinderGeometry(r1,r2,len,12),ma,0,-len/2,0);
+  hips=group(root,0,.93,0);
+  oval(hips,shorts,0,0,0,.18,.13,.13);torso=group(hips,0,.07,0);
+  oval(torso,top,0,.23,0,.205,.285,.123);oval(torso,top,0,.39,0,.235,.13,.126);
+  mesh(torso,new T.BoxGeometry(.15,.10,.01),shoe,0,.29,.125);mesh(torso,new T.BoxGeometry(.16,.025,.009),trim,0,.35,-.124);
+  limb(group(torso,0,.54,0),skin,.055,.066,.11);
+  head=group(torso,0,.635,.008);oval(head,skin,0,0,0,.105,.135,.096);oval(head,hair,0,.067,-.01,.11,.08,.099);
+  oval(head,skin,0,-.018,.095,.025,.032,.025);
+  for(const s of [-1,1]){
+   oval(head,skin,s*.098,0,0,.024,.037,.025);oval(head,hair,s*.037,.025,.088,.012,.010,.008);
+   const hip=group(hips,s*.098,-.015,0);limb(hip,shorts,.086,.07,.23);limb(group(hip,0,-.22,0),skin,.071,.052,.23);
+   const knee=group(hip,0,-.45,0);oval(knee,skin,0,0,0,.055,.061,.06);limb(knee,skin,.057,.033,.40);
+   const ankle=group(knee,0,-.405,0);oval(ankle,shoe,0,-.025,.058,.062,.052,.135);oval(ankle,sole,0,-.065,.058,.065,.016,.138);
+   legs.push({hip,knee,ankle});
+   const shoulder=group(torso,s*.225,.39,0);shoulder.rotation.z=s*.13;oval(shoulder,top,0,-.042,0,.075,.087,.074);
+   limb(group(shoulder,0,-.055,0),skin,.052,.038,.24);
+   const elbow=group(shoulder,0,-.29,0);oval(elbow,skin,0,0,0,.041,.046,.045);limb(elbow,skin,.039,.026,.23);oval(elbow,skin,0,-.25,0,.035,.052,.034);
+   arms.push({shoulder,elbow});
+  }
+  three=true;
+ }catch(e){console.warn('Model WebGL alternatif:',e);try{renderer?.dispose()}catch(_){}renderer=null;canvas.remove();canvas=document.createElement('canvas');node.append(canvas)}
+ let size=0;
+ function draw2d(q,run,heading,grade){
+  const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w*.5,h*.91);const scale=h/2.0;ctx.scale(scale,scale);
+  const flip=Math.sin(heading*rad)>=0?1:-1;ctx.scale(flip,1);const bob=run?.033*(1-Math.cos(q*2)):0,lean=.11+clamp((grade||0)*.35,-.03,.17);
+  ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,.02,.26,.035,0,0,Math.PI*2);ctx.fill();
+  const ground=-.91-bob,hip=[0,ground],shoulder=[lean,ground-.49],head=[lean+.015,ground-.67];
+  function line(a,b,w,c){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
+  function end(a,len,ang){return [a[0]+len*Math.sin(ang),a[1]+len*Math.cos(ang)]}
+  for(let i=0;i<2;i++){const z=q+i*Math.PI,th=run?.68*Math.sin(z):0,kang=th-(run?.16+1.15*Math.max(0,Math.cos(z)):0),k=end(hip,.43,th),a=end(k,.40,kang);line(hip,k,.14,'#172638');line(k,a,.09,'#ce9470');line(a,[a[0]+.10,a[1]],.075,'#e9f4f7')}
+  line(hip,shoulder,.24,'#f56b26');line([shoulder[0]-.08,shoulder[1]+.15],[shoulder[0]+.08,shoulder[1]+.15],.035,'#d4ff59');
+  for(let i=0;i<2;i++){const z=q+i*Math.PI,ang=run?-.61*Math.sin(z):0,e=end(shoulder,.29,ang),f=end(e,.25,ang+1.2);line(shoulder,e,.075,'#c18b65');line(e,f,.07,'#d69d77')}
+  line(shoulder,head,.075,'#cb906b');ctx.beginPath();ctx.ellipse(head[0],head[1],.10,.13,0,0,Math.PI*2);ctx.fillStyle='#c8916c';ctx.fill();ctx.beginPath();ctx.ellipse(head[0]-.012,head[1]-.066,.10,.065,0,Math.PI,Math.PI*2);ctx.fillStyle='#252629';ctx.fill();ctx.restore();
+ }
+ function paint(q,run,relative,grade,speed,mode){
+  const n=mode==='chase'?115:mode==='drone'?96:62;
+  if(size!==n){size=n;node.style.width=n+'px';node.style.height=n+'px';if(three){renderer.setSize(n,n,false)}else{canvas.width=n*2;canvas.height=n*2}}
+  if(!three){draw2d(q,run,relative,grade);return}
+  const amp=clamp(speed/2.8,.6,1.15),lean=.08+clamp((grade||0)*.48,-.08,.22);
+  hips.position.y=.93+(run?.035*(1-Math.cos(q*2)):0);hips.rotation.y=run?.08*Math.sin(q):0;
+  torso.rotation.x=lean;torso.rotation.y=run?-.13*Math.sin(q):0;torso.rotation.z=run?.025*Math.cos(q):0;head.rotation.x=-lean*.65;
+  legs.forEach(({hip,knee,ankle},i)=>{const a=q+i*Math.PI;hip.rotation.x=run?-.69*amp*Math.sin(a):0;knee.rotation.x=run?.10+1.27*Math.max(0,Math.cos(a)):0;ankle.rotation.x=run?-.15*Math.sin(a)-.18*Math.max(0,Math.cos(a)):0});
+  arms.forEach(({shoulder,elbow},i)=>{const a=q+i*Math.PI;shoulder.rotation.x=run?.65*amp*Math.sin(a):.08;elbow.rotation.x=-1.08-(run?.20*Math.cos(a):0)});
+  const az=Math.PI+relative*rad+(mode==='drone'?.43:mode==='overview'?.75:.25),elev=mode==='drone'?2.8:mode==='overview'?2.0:1.5;
+  cam.position.set(Math.sin(az)*4.5,elev,Math.cos(az)*4.5);cam.lookAt(0,.87,0);renderer.render(scene,cam);
+ }
+ function dispose(){if(scene){const g=new Set(),a=new Set();scene.traverse(x=>{if(x.geometry)g.add(x.geometry);if(x.material)a.add(x.material)});g.forEach(x=>x.dispose());a.forEach(x=>x.dispose())}if(renderer){renderer.dispose();renderer.forceContextLoss?.()}node.remove()}
+ return {node,paint,dispose,three};
+}
+function setLine(){
+ if(!ready||!m)return;
+ const f={type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts}};
+ m.getSource('simLine')?.setData(f);
+ const names=[{type:'Feature',properties:{name:'START'},geometry:{type:'Point',coordinates:pts[0]}},{type:'Feature',properties:{name:'FINISH'},geometry:{type:'Point',coordinates:pts.at(-1)}}];
+ m.getSource('simEnds')?.setData({type:'FeatureCollection',features:names});
+}
+function cameraHint(){
+ const text=mapFailed?'Peta 3D tidak tersedia — pratinjau rute tetap tampil':!terrainSet||terrainError||!terrainLoaded?'Memuat medan 3D / periksa koneksi': 'Terrain 3D '+Number(el('simTerrain').value).toFixed(1)+'× visual';
+ el('simCameraHint').textContent=text+(guideOn?' · garis panduan ON':' · garis menempel medan');
+}
+function updateCamera(force=false){
+ if(!pts.length)return;const now=performance.now(),mode=el('simCamera').value,loc=sample(dist),s=atTiming(timing,dist,'d');
+ const a=sample(Math.max(0,dist-6)),b=sample(Math.min(total,dist+18)),target=bearing(a,b);
+ if(force||smoothAngle===null)smoothAngle=target;else smoothAngle+=(((target-smoothAngle+540)%360)-180)*.13;
+ if(ready&&m){
+  if(!terrainLoaded&&terrainSet&&!terrainError&&now-lastCamera>70){try{if(Number.isFinite(m.queryTerrainElevation(loc))){terrainLoaded=true;cameraHint()}}catch(_){}}
+  if(force||now-lastCamera>70){
+   lastCamera=now;
+   if(mode==='overview'){if(force){const bounds=new maplibregl.LngLatBounds();pts.forEach(p=>bounds.extend(p));m.fitBounds(bounds,{padding:{top:50,bottom:40,left:45,right:45},pitch:32,bearing:0,duration:0,maxZoom:17})}}
+   else m.jumpTo({center:mode==='first'?sample(Math.min(total,dist+18)):sample(Math.min(total,dist+(mode==='drone'?30:12))),zoom:mode==='first'?18.7:mode==='chase'?17.9:16.7,pitch:mode==='first'?67:mode==='chase'?60:49,bearing:smoothAngle});
+  }
+  if(marker&&character){
+   marker.setLngLat(loc);character.node.style.display=mode==='first'?'none':'block';
+   if(mode!=='first'){character.paint(phase,playing,smoothAngle-m.getBearing(),s.grade,s.speed,mode);const n=mode==='chase'?115:mode==='drone'?96:62;marker.setOffset?.([0,n*(character.three?.14:.09)]);}
+  }
+  drawGuide(force);
+ }
+ if(force||now-lastUI>110){lastUI=now;updateStats()}
+}
+function pause(){playing=false;cancelAnimationFrame(raf);last=0;el('simPlay').textContent='▶ MULAI';updateCamera(true)}
+function loadRoute(){
+ pause();const id=++token;cat=el('simRoute').value;const coords=categoryCoords(cat);
+ pts=coords.map(p=>[Number(p[0]),Number(p[1])]).filter(p=>p.every(Number.isFinite));
+ cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+distance(pts[i-1],pts[i]));total=cum.at(-1)||0;
+ if(pts.length<2||total<=0){el('simPlay').disabled=true;return}
+ profile=null;profileState='loading';dist=0;simTime=0;km=0;phase=0;smoothAngle=null;resetTiming();
+ const cos=Math.cos(pts[0][1]*rad);let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;for(const p of pts){xmin=Math.min(xmin,p[0]*cos);xmax=Math.max(xmax,p[0]*cos);ymin=Math.min(ymin,p[1]);ymax=Math.max(ymax,p[1])}miniBounds={xmin,xmax,ymin,ymax,cos};
+ // Keep original corners and densify long segments to follow the changing view.
+ guidePts=[];const step=Math.max(18,total/950);for(let i=0;i<pts.length-1;i++){const n=Math.max(1,Math.ceil((cum[i+1]-cum[i])/step));for(let j=0;j<n;j++){const f=j/n;guidePts.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f])}}guidePts.push(pts.at(-1));
+ if(guidePts.length>2800){const q=guidePts;guidePts=Array.from({length:2800},(_,i)=>q[Math.round(i*(q.length-1)/2799)])}
+ setLine();el('simPlay').disabled=!ready&&!mapFailed;updateCamera(true);getProfile(id,coords);
+}
+function tick(t){
+ if(!playing)return;const dt=last?Math.min(.12,(t-last)/1000):0;last=t;
+ simTime=Math.min(timing.at(-1).t,simTime+dt*Number(el('simSpeed').value));const s=atTiming(timing,simTime,'t');dist=s.d;
+ const cadence=clamp(150+(s.speed-1.5)*16,145,185);phase+=dt*cadence*Math.PI/60;updateCamera();
+ if(Math.floor(dist/1000)>km){km=Math.floor(dist/1000);say('Anda mencapai kilometer '+km)}
+ if(simTime>=timing.at(-1).t-1e-6){dist=total;simTime=timing.at(-1).t;pause();say('Simulasi selesai. Anda mencapai garis finis.');return}
+ raf=requestAnimationFrame(tick);
+}
+function setupLayers(){
+ const empty={type:'FeatureCollection',features:[]};
+ m.addSource('simLine',{type:'geojson',data:empty});
+ const layout={'line-join':'round','line-cap':'round'};
+ m.addLayer({id:'simRouteEdge',type:'line',source:'simLine',layout,paint:{'line-color':'#101927','line-width':['interpolate',['linear'],['zoom'],6,5,12,9,19,20],'line-opacity':1}});
+ m.addLayer({id:'simRouteLine',type:'line',source:'simLine',layout,paint:{'line-color':'#d7ff39','line-width':['interpolate',['linear'],['zoom'],6,2.5,12,5,19,12],'line-opacity':1}});
+ m.addSource('simEnds',{type:'geojson',data:empty});
+ m.addLayer({id:'simEndMarkers',type:'circle',source:'simEnds',paint:{'circle-radius':6,'circle-color':['match',['get','name'],'START','#42e8b5','#ff925d'],'circle-stroke-width':2,'circle-stroke-color':'#172536'}});
+}
+function setTerrain(){
+ el('simTerrainLabel').textContent='Medan visual '+Number(el('simTerrain').value).toFixed(1)+'×';
+ if(!m||!ready)return;try{m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});terrainSet=true}catch(e){terrainSet=false;console.warn('Terrain 3D:',e)}cameraHint();drawGuide(true);
+}
+function open(){
+ if(!el('simOverlay').hidden)return;returnFocus=document.activeElement;el('simOverlay').hidden=false;
+ el('simRoute').replaceChildren(...RUN_CATEGORIES.map(c=>new Option(labelsForRoute(c),c)));el('simRoute').value=RUN_CATEGORIES.includes(activeCategory)?activeCategory:RUN_CATEGORIES[0];
+ mapFailed=false;terrainSet=false;terrainError=false;terrainLoaded=false;ready=false;loadRoute();cameraHint();
+ const dem={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Elevation: AWS Open Data / Mapzen'};
+ try{
+  if(!window.maplibregl)throw Error('MapLibre tidak tersedia.');const local=new maplibregl.Map({container:'simMap',center:pts[0],zoom:15,maxPitch:75,renderWorldCopies:false,style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri and contributors'},dem:{...dem},shade:{...dem}},layers:[{id:'sat',type:'raster',source:'sat'},{id:'simHillshade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':.50,'hillshade-illumination-direction':315,'hillshade-shadow-color':'#182331','hillshade-highlight-color':'#e5e4cf','hillshade-accent-color':'#293d37'}}]}});m=local;
+  m.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-right');
+  m.on('error',e=>{if(m!==local)return;const id=e.sourceId||e.tile?.source||'';if(id==='dem'||id==='shade'||/terrarium|elevation-tiles/i.test(String(e.error?.message||''))){terrainError=true;cameraHint()}else if(!ready){el('simCameraHint').textContent='Peta sedang dimuat · periksa koneksi jika terlalu lama'}});
+  m.on('sourcedata',e=>{if(m===local&&e.sourceId==='dem'&&e.isSourceLoaded){try{terrainLoaded=Number.isFinite(m.queryTerrainElevation(sample(dist)));if(terrainLoaded)terrainError=false}catch(_){}cameraHint()}});
+  m.on('load',()=>{if(m!==local)return;try{ready=true;setTerrain();setupLayers();setLine();character=makeCharacter();marker=new maplibregl.Marker({element:character.node,anchor:'bottom',pitchAlignment:'viewport',rotationAlignment:'viewport',occludedOpacity:1}).setLngLat(sample(dist)).addTo(m);el('simPlay').disabled=false;updateCamera(true);cameraHint()}catch(e){console.warn('Simulator:',e);ready=false;mapFailed=true;el('simPlay').disabled=false;cameraHint();updateStats()}});
+  m.on('render',()=>{if(m===local)drawGuide()});m.on('resize',()=>{if(m===local){drawGuide(true);updateStats()}});
+  setTimeout(()=>{if(m===local&&!ready){mapFailed=true;el('simPlay').disabled=false;cameraHint();updateStats()}},12000);
+ }catch(e){console.warn('Peta simulasi:',e);mapFailed=true;el('simPlay').disabled=false;cameraHint();updateStats()}
+}
+function close(){
+ pause();token++;ready=false;if(marker){marker.remove();marker=null}if(character){character.dispose();character=null}if(m){m.remove();m=null}el('simOverlay').hidden=true;el('simMap').replaceChildren();profile=null;timing=[];pts=[];guidePts=[];smoothAngle=null;if(returnFocus?.focus)returnFocus.focus();
+}
+el('simOpen').onclick=open;el('simClose').onclick=close;el('simRoute').onchange=loadRoute;
+el('simPlay').onclick=()=>{if(!timing.length||(!ready&&!mapFailed))return;if(playing){pause();return}if(dist>=total-1e-5){dist=0;simTime=0;km=0}playing=true;last=0;el('simPlay').textContent='⏸ JEDA';say('Simulasi rute dimulai');updateCamera(true);raf=requestAnimationFrame(tick)};
+el('simReset').onclick=()=>{pause();dist=0;simTime=0;phase=0;km=0;updateCamera(true)};
+el('simProgress').oninput=()=>{if(!timing.length)return;dist=total*Number(el('simProgress').value)/1000;simTime=atTiming(timing,dist,'d').t;km=Math.floor(dist/1000);if(dist>=total&&playing)pause();else updateCamera(true)};
+el('simPace').onchange=()=>{if(timing.length){resetTiming();updateCamera(true)}};
+el('simCamera').onchange=()=>updateCamera(true);el('simTerrain').oninput=setTerrain;
+el('simQuality').onchange=()=>{const q=el('simQuality').value;el('simTerrain').value={low:1,medium:1.4,high:1.8,ultra:2.4}[q];setTerrain();if(m&&ready){m.setLayoutProperty('simHillshade','visibility',q==='low'?'none':'visible');m.setPaintProperty('sat','raster-resampling',q==='low'?'nearest':'linear')}};
+el('simLineVisibility').onclick=()=>{guideOn=!guideOn;el('simLineVisibility').textContent='Garis panduan: '+(guideOn?'ON':'OFF');el('simLineVisibility').setAttribute('aria-pressed',String(guideOn));cameraHint();drawGuide(true)};
+el('simVoice').onclick=()=>{voice=!voice;el('simVoice').textContent=voice?'🔊 Suara':'🔇 Suara';say('Suara simulasi aktif')};
+el('simRetry').onclick=()=>{if(pts.length)getProfile(++token,categoryCoords(cat))};
+window.addEventListener('resize',()=>{if(!el('simOverlay').hidden){m?.resize();updateCamera(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('simOverlay').hidden)close()});
+})();
 </script>
 <style>#proPanel button{padding:9px;border:1px solid #64748b;border-radius:8px;background:#17283b;color:white;font-weight:bold}#proPanel{position:fixed;inset:auto 8px 8px 8px;max-height:65vh;overflow:auto;z-index:3000;background:#101c2c;color:white;padding:14px;border-radius:12px}#proPanel[hidden]{display:none}#proPanel select{max-width:100%;padding:8px}#proPanel pre{white-space:pre-wrap}</style>
 <section id="proPanel" hidden><button onclick="this.parentNode.hidden=true">TUTUP</button><h3>WRC RUN TRACKER</h3><div id="proNet"></div><pre id="proMetrics">Aktifkan GPS untuk statistik.</pre><label>Rute GPX <select id="proRoute"></select></label><button onclick="proGPX(false)">DOWNLOAD GPX</button><button onclick="proGPX(true)">SHARE GPX</button><div id="proCommand" hidden><h3>Command Center</h3><pre id="proCounts"></pre></div><small>GPS browser tidak dijamin aktif saat layar terkunci.</small></section>
@@ -978,7 +1280,7 @@ setInterval(()=>{
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>draw()).observe(el('elevChart'));
  else window.addEventListener('resize',draw);
  setInterval(()=>{updateGpsLabel();if(current){if(current.coords!==categoryCoords(current.cat))refresh();else draw();}},3000);
- window.wrcElevation={onGps,clearGps,close};
+ window.wrcElevation={onGps,clearGps,close,getProfile:(coords,notify=()=>{})=>loadProfile(coords,notify)};
 })();
 
 </script>
