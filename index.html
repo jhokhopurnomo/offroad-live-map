@@ -412,7 +412,7 @@ function startGPS(){
   $('gps').textContent='MENCARI GPS...';
   watchId=navigator.geolocation.watchPosition(async pos=>{
     const c=pos.coords,lat=c.latitude,lng=c.longitude;
-    currentPosition={lat,lng};proFix={lat,lng,accuracy:c.accuracy,time:Date.now()};proStats(c);
+    currentPosition={lat,lng};proFix={lat,lng,accuracy:c.accuracy,time:Number(pos.timestamp)||Date.now()};proStats(c);
     $('gps').textContent='AKTIF';
     const dist=distanceToRoute(lat,lng,role==='runner'?runnerCategory:activeCategory);
     $('distance').textContent=Math.round(dist)+' m';
@@ -490,16 +490,138 @@ function pause(){playing=false;if(avatar)avatar.getElement().classList.remove('r
 function open(){el('simOverlay').hidden=false;el('simRoute').replaceChildren(...Object.keys(routeColors).map(c=>new Option(c==='trailrun'?'TRAIL RUN 20K':labelsForRoute(c),c)));el('simRoute').value=activeCategory;try{if(!window.maplibregl)throw Error('Library peta tidak tersedia');m=new maplibregl.Map({container:'simMap',center:categoryCoords(activeCategory)[0],zoom:15,maxPitch:80,style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri and contributors'},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Elevation: AWS Open Data / Mapzen'}},layers:[{id:'sat',type:'raster',source:'sat'}]}});m.addControl(new maplibregl.NavigationControl());m.on('error',e=>notice('Sebagian data peta gagal dimuat. Periksa internet.'));m.on('load',()=>{ready=true;try{m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});terrainOK=true}catch(e){terrainOK=false}const empty={type:'FeatureCollection',features:[]};m.addSource('simLine',{type:'geojson',data:empty});m.addLayer({id:'simRouteEdge',type:'line',source:'simLine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#111827','line-width':['interpolate',['linear'],['zoom'],12,4,19,18],'line-opacity':.85}});m.addLayer({id:'simRouteLine',type:'line',source:'simLine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a855f7','line-width':['interpolate',['linear'],['zoom'],12,2,19,12]}});m.addSource('simDot',{type:'geojson',data:empty});m.addLayer({id:'simDotLayer',type:'circle',source:'simDot',paint:{'circle-radius':0,'circle-color':'#fff','circle-stroke-color':'#7138b5','circle-stroke-width':0}});loadRoute();notice('SIMULASI — bukan GPS asli. '+'Karakter 3D prosedural; ukuran diperbesar untuk kamera jauh. Medan dapat dilebihkan secara visual.')})}catch(e){notice('Simulator tidak dapat dibuka: '+e.message)}}
 el('simTerrain').oninput=()=>{if(m&&ready&&terrainOK)m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});};el('simQuality').onchange=()=>{const q=el('simQuality').value;el('simTerrain').value={low:1,medium:1.2,high:1.5,ultra:2}[q];el('simTerrain').oninput();if(m&&ready){m.setPaintProperty('simRouteEdge','line-opacity',q==='low'?0:.85);m.setPaintProperty('sat','raster-resampling',q==='low'?'nearest':'linear');}if(shadow)shadow.visible=q!=='low';};el('simOpen').onclick=open;el('simClose').onclick=()=>{pause();ready=false;if(avatar){avatar.remove();avatar=null}if(m){m.remove();m=null}disposeModel();smoothAngle=null;if(renderer){renderer.dispose();renderer=null}el('simOverlay').hidden=true};el('simRoute').onchange=()=>{pause();loadRoute()};el('simPlay').onclick=()=>{if(!ready)return;if(playing){pause();return}if(dist>=total){dist=0;km=0}playing=true;last=0;el('simPlay').textContent='⏸ JEDA';say('Simulasi rute dimulai');raf=requestAnimationFrame(tick)};el('simReset').onclick=()=>{pause();dist=0;km=0;update(true)};el('simProgress').oninput=()=>{dist=total*Number(el('simProgress').value)/1000;km=Math.floor(dist/1000);update()};el('simCamera').onchange=()=>update(true);el('simVoice').onclick=()=>{voice=!voice;el('simVoice').textContent=voice?'🔊 Suara':'🔇 Suara';say('Suara simulasi aktif')};})();
 </script>
-<style>#proDock{position:fixed;right:8px;bottom:90px;z-index:1000;display:grid;gap:5px}#proDock button,#proPanel button{padding:9px;border:1px solid #64748b;border-radius:8px;background:#17283b;color:white;font-weight:bold}#proPanel{position:fixed;inset:auto 8px 8px 8px;max-height:65vh;overflow:auto;z-index:3000;background:#101c2c;color:white;padding:14px;border-radius:12px}#proPanel[hidden]{display:none}#proPanel select{max-width:100%;padding:8px}#proPanel pre{white-space:pre-wrap}#proSOS{background:#b91c1c!important}</style>
-<div id="proDock"><button onclick="proOpen()">GPX & TRACKER</button></div><section id="proPanel" hidden><button onclick="this.parentNode.hidden=true">TUTUP</button><h3>WRC RUN TRACKER</h3><div id="proNet"></div><pre id="proMetrics">Aktifkan GPS untuk statistik.</pre><label>Rute GPX <select id="proRoute"></select></label><button onclick="proGPX(false)">DOWNLOAD GPX</button><button onclick="proGPX(true)">SHARE GPX</button><p><button id="proSOS" onclick="proSOS()">SOS DARURAT</button></p><div id="proResult" role="status"></div><div id="proCommand" hidden><h3>Command Center</h3><pre id="proCounts"></pre><div id="proAlerts"></div></div><small>GPS browser tidak dijamin aktif saat layar terkunci. SOS membutuhkan internet; bila gagal hubungi panitia langsung.</small></section>
+<style>#proDock{position:fixed;right:8px;bottom:90px;z-index:1000;display:grid;gap:5px}#proDock button,#proPanel button{padding:9px;border:1px solid #64748b;border-radius:8px;background:#17283b;color:white;font-weight:bold}#proPanel{position:fixed;inset:auto 8px 8px 8px;max-height:65vh;overflow:auto;z-index:3000;background:#101c2c;color:white;padding:14px;border-radius:12px}#proPanel[hidden]{display:none}#proPanel select{max-width:100%;padding:8px}#proPanel pre{white-space:pre-wrap}#wrcSosDockBtn,#wrcSosTrackerBtn,#wrcSosSend{background:#b91c1c!important;color:#fff!important;border:1px solid #fca5a5!important;border-radius:9px;font-weight:800;cursor:pointer;min-height:44px}
+#wrcSosOverlay[hidden]{display:none!important}#wrcSosOverlay{position:fixed;inset:0;z-index:10000;background:#010a15bb;display:flex;align-items:center;justify-content:center;padding:14px}
+#wrcSosDialog{width:min(100%,440px);max-height:92dvh;overflow:auto;background:#102338;color:#fff;border:1px solid #ef6c6c;border-top:6px solid #ef4444;border-radius:12px;padding:20px;box-shadow:0 14px 40px #000c;line-height:1.5}
+#wrcSosDialog h2{font-size:22px;margin:0 0 10px}#wrcSosDialog p{font-size:13px;margin:10px 0}#wrcSosDialog label{display:block;font-size:13px;font-weight:bold;margin-top:10px}#wrcSosDialog textarea{width:100%;background:#172e46;color:#fff;border:1px solid #7892a8;padding:10px;border-radius:7px;resize:vertical;font:inherit}#wrcSosDialog .wrc-sos-buttons{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}#wrcSosDialog .wrc-sos-buttons button{flex:1;font-size:14px;padding:12px;border-radius:8px;border:1px solid #64748b;background:#243c51;color:white;min-height:44px;font-weight:bold;cursor:pointer}#wrcSosDialog button:disabled{opacity:.5;cursor:wait}#wrcSosStatus{border:1px solid #64748b;background:#1a3047;padding:12px;border-radius:7px;white-space:pre-wrap;font-size:14px;line-height:1.4;overflow-wrap:anywhere}#wrcSosStatus[data-state="ok"]{border-color:#4ade80;color:#bbf7d0}#wrcSosStatus[data-state="error"]{border-color:#f87171;color:#fecaca}#wrcSosStatus[data-state="pending"]{border-color:#fbbf24;color:#fde68a}#wrcSosIdentity{font-size:12px;color:#bfd8f0}#wrcSosWarning{color:#fecaca}#wrcSosAdminStatus{color:#fbbf24;font-size:12px}
+.wrc-sos-row{border:1px solid #ef4444;padding:10px;border-radius:8px;margin:8px 0;background:#4c1720}.wrc-sos-row strong,.wrc-sos-row small{display:block;margin-bottom:5px}.wrc-sos-pin{background:#b91c1c;color:#fff;border:2px solid white;border-radius:50%;text-align:center;line-height:30px;font-weight:bold;box-shadow:0 2px 10px #0008}</style>
+<div id="proDock"><button id="wrcSosDockBtn" type="button">SOS DARURAT</button><button onclick="proOpen()">GPX & TRACKER</button></div><section id="proPanel" hidden><button onclick="this.parentNode.hidden=true">TUTUP</button><h3>WRC RUN TRACKER</h3><div id="proNet"></div><pre id="proMetrics">Aktifkan GPS untuk statistik.</pre><label>Rute GPX <select id="proRoute"></select></label><button onclick="proGPX(false)">DOWNLOAD GPX</button><button onclick="proGPX(true)">SHARE GPX</button><p><button id="wrcSosTrackerBtn" type="button">SOS DARURAT</button></p><div id="proResult" role="status"></div><div id="proCommand" hidden><h3>Command Center</h3><pre id="proCounts"></pre><div id="wrcSosAdminStatus" role="status"></div><div id="proAlerts"></div></div><small>GPS browser tidak dijamin aktif saat layar terkunci. SOS membutuhkan internet; bila gagal hubungi panitia langsung.</small></section>
+<div id="wrcSosOverlay" hidden><section id="wrcSosDialog" role="dialog" aria-modal="true" aria-labelledby="wrcSosTitle">
+<h2 id="wrcSosTitle">SOS DARURAT</h2>
+<p id="wrcSosIdentity"></p>
+<p>Kirim permintaan bantuan serta lokasi GPS Anda kepada panitia WRC. Gunakan hanya saat benar-benar membutuhkan bantuan.</p>
+<label for="wrcSosReason">Keterangan kondisi (opsional)</label>
+<textarea id="wrcSosReason" rows="3" maxlength="300" placeholder="Contoh: cedera, tidak bisa melanjutkan, atau membutuhkan bantuan"></textarea>
+<p id="wrcSosStatus" role="status" aria-live="polite"></p>
+<div class="wrc-sos-buttons"><button id="wrcSosSend" type="button">KIRIM SOS</button><button id="wrcSosClose" type="button">TUTUP</button></div>
+<p id="wrcSosWarning">Jika dalam keadaan darurat, hubungi petugas/Marshal atau layanan darurat setempat secara langsung. Jangan hanya mengandalkan aplikasi ini.</p>
+</section></div>
 <script>
-function proCleanup(){if(typeof proCommon==='undefined')return;if(db){for(const path of ['jeeps','panitia','obstacles','sos','.info/connected',...Object.keys(routeColors).map(c=>'settings/routes/'+c)])db.ref(path).off();}proCommon=false;proCommittee=false;proAdminWatch=false;proPresence=null;proLast=0;proFix=null;proStart=0;proMeters=0;proPrev=null;for(const group of [liveMarkers,panitiaMarkers,pointMarkers])for(const k of Object.keys(group)){map.removeLayer(group[k]);delete group[k];}if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;} }
+function proCleanup(){if(typeof proCommon==='undefined')return;if(db){for(const path of ['jeeps','panitia','obstacles','sos','.info/connected',...Object.keys(routeColors).map(c=>'settings/routes/'+c)])db.ref(path).off();}proCommon=false;proCommittee=false;proAdminWatch=false;if(wrcSosMarker){map.removeLayer(wrcSosMarker);wrcSosMarker=null;}$('proAlerts').replaceChildren();$('wrcSosAdminStatus').textContent='';$('wrcSosDockBtn').textContent='SOS DARURAT';proPresence=null;proLast=0;proFix=null;proStart=0;proMeters=0;proPrev=null;for(const group of [liveMarkers,panitiaMarkers,pointMarkers])for(const k of Object.keys(group)){map.removeLayer(group[k]);delete group[k];}if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;} }
 function proStats(c){if(role!=='runner'||c.accuracy>40)return;const now=Date.now(),p=L.latLng(c.latitude,c.longitude);if(!proStart)proStart=now;if(proPrev){const d=p.distanceTo(proPrev.p),dt=(now-proPrev.t)/1000;if(d>=Math.max(4,c.accuracy*.35)&&dt>0&&d/dt<25){proMeters+=d;proPrev={p,t:now};}else if(dt>60)proPrev={p,t:now};}else proPrev={p,t:now};}
 function proOpen(){const el=$('proRoute');el.replaceChildren(...Object.keys(routeColors).map(c=>new Option(labelsForRoute(c),c)));el.value=activeCategory;$('proPanel').hidden=false;proRefresh();}
 function proRefresh(){ $('proNet').textContent=navigator.onLine?'Jaringan tersedia (belum menjamin server terhubung)':'OFFLINE — GPS lokal saja';const sec=proStart?(Date.now()-proStart)/1000:0,pace=proMeters>20?sec/(proMeters/1000):0;const rem=navState&&navState.progress!==null?Math.max(0,navState.total-navState.progress):null;$('proMetrics').textContent='GPS: '+(proFix?'±'+Math.round(proFix.accuracy)+' m':'belum tersedia')+'\nJarak GPS estimasi: '+(proMeters/1000).toFixed(2)+' km\nDurasi: '+Math.floor(sec/60)+' menit\nPace rata-rata: '+(pace?Math.floor(pace/60)+':'+String(Math.floor(pace%60)).padStart(2,'0')+' /km':'—')+'\nEstimasi sisa waktu: '+(rem!==null&&pace?Math.round(rem/1000*pace/60)+' menit':'—');$('proCommand').hidden=!isCommittee();}
 async function proGPX(share){const c=$('proRoute').value,name=labelsForRoute(c),xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Wonokoyo Running Club" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+name+'</name><trkseg>'+categoryCoords(c).map(p=>'<trkpt lat="'+Number(p[1])+'" lon="'+Number(p[0])+'"/>').join('')+'</trkseg></trk></gpx>';const f=new File([xml],name.replaceAll(' ','_')+'.gpx',{type:'application/gpx+xml'});if(share&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return;}}const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
-async function proSOS(){const out=$('proResult');if(!user||role!=='runner')return out.textContent='Login peserta dahulu.';if(!proFix||Date.now()-proFix.time>60000)return out.textContent='Lokasi belum tersedia atau sudah lama. Aktifkan GPS dan hubungi panitia.';if(!confirm('Kirim permintaan bantuan kepada panitia?'))return;const reason=prompt('Keterangan darurat (opsional)','')||'';out.textContent='Mengirim — belum dikonfirmasi server';try{const ref=db.ref('sos').push();await Promise.race([ref.set({uid:user.uid,category:runnerCategory,name:(localStorage.getItem('wrcRunnerName')||'Peserta').slice(0,100),lat:proFix.lat,lng:proFix.lng,accuracy:proFix.accuracy,reason:reason.slice(0,300),createdAt:firebase.database.ServerValue.TIMESTAMP,status:'open'}),new Promise((_,rej)=>setTimeout(()=>rej(Error('waktu habis')),12000))]);out.textContent='SOS diterima database. Belum berarti tim rescue telah berangkat.';}catch(e){out.textContent='SOS belum terkonfirmasi; mungkin terkirim kemudian. Hubungi panitia langsung.';}}
-let proAdminWatch=false;setInterval(()=>{if(!db)return;proRefresh();if(user&&(role==='runner'||role==='committee')){const path=(role==='runner'?'jeeps/':'panitia/')+user.uid;if(proPresence!==path){proPresence=path;db.ref('.info/connected').on('value',s=>{if(s.val()&&proPresence===path)db.ref(path+'/status').onDisconnect().set('offline').catch(console.warn);});}}if(isCommittee()&&proCommittee&&!proAdminWatch){proAdminWatch=true;db.ref('sos').on('value',s=>{const box=$('proAlerts');box.replaceChildren();for(const [id,v] of Object.entries(s.val()||{})){if(!RUN_CATEGORIES.includes(v.category)||v.status!=='open')continue;const row=document.createElement('p');row.textContent='SOS '+v.name+' • '+v.category+' • '+v.reason+' ';const b=document.createElement('button');b.textContent='LIHAT LOKASI';b.onclick=()=>{map.setView([v.lat,v.lng],17);$('proPanel').hidden=true;};row.append(b);box.append(row);}}); }if(!isCommittee())proAdminWatch=false; if(isCommittee())$('proCounts').textContent='Marker peserta aktif: '+Object.keys(liveMarkers).length;},3000);
+// SOS — existing Firebase path/schema retained, with explicit feedback and fresh location.
+let wrcSosBusy=false,wrcSosOwner=null,wrcSosResult='',wrcSosState='',wrcSosMarker=null;
+function wrcSosStatus(message,state='info'){
+ wrcSosResult=message;wrcSosState=state;
+ const out=$('wrcSosStatus');out.textContent=message;out.dataset.state=state;
+ $('proResult').textContent=message;
+}
+function wrcSosUser(){
+ const u=auth?.currentUser;
+ return u&&u.isAnonymous&&role==='runner'&&RUN_CATEGORIES.includes(runnerCategory)?u:null;
+}
+function wrcSosIdentity(){
+ const u=wrcSosUser();
+ $('wrcSosIdentity').textContent=u?(localStorage.getItem('wrcRunnerName')||'Peserta')+' • '+labelsForRoute(runnerCategory):'Belum masuk sebagai peserta.';
+ $('wrcSosSend').disabled=wrcSosBusy||!u;
+}
+function wrcOpenSOS(){
+ if(isCommittee()){proOpen();return;}
+ $('proPanel').hidden=true;$('wrcSosOverlay').hidden=false;
+ const u=wrcSosUser();wrcSosIdentity();
+ if(!u){wrcSosStatus('Login sebagai peserta terlebih dahulu agar SOS bisa dikirim.','error');}
+ else if(wrcSosOwner===u.uid&&wrcSosResult){wrcSosStatus(wrcSosResult,wrcSosState);}
+ else if(!wrcSosBusy){wrcSosStatus('Siap. Lokasi GPS akan diperiksa setelah Anda menekan KIRIM SOS.');}
+ $('wrcSosClose').focus();
+}
+function wrcCloseSOS(){$('wrcSosOverlay').hidden=true;$('wrcSosDockBtn').focus();}
+function wrcValidFix(f){
+ return f&&Number.isFinite(f.lat)&&Math.abs(f.lat)<=90&&Number.isFinite(f.lng)&&Math.abs(f.lng)<=180&&Number.isFinite(f.accuracy)&&f.accuracy>=0&&Number.isFinite(f.time)&&Date.now()-f.time<=60000&&Date.now()-f.time>=-5000;
+}
+function wrcGetSOSFix(){
+ if(wrcValidFix(proFix))return Promise.resolve({...proFix});
+ if(!navigator.geolocation)return Promise.reject(Error('GPS tidak tersedia pada perangkat/browser ini.'));
+ return new Promise((resolve,reject)=>{
+  let done=false;const timer=setTimeout(()=>finish(null,Error('GPS belum memperoleh lokasi. Aktifkan lokasi dan coba di area terbuka.')),18000);
+  function finish(f,e){if(done)return;done=true;clearTimeout(timer);if(e)reject(e);else resolve(f);}
+  navigator.geolocation.getCurrentPosition(pos=>{
+   const c=pos.coords,f={lat:c.latitude,lng:c.longitude,accuracy:c.accuracy,time:Number(pos.timestamp)||Date.now()};
+   if(wrcValidFix(f))finish(f);else finish(null,Error('Lokasi GPS tidak valid atau sudah terlalu lama.'));
+  },err=>finish(null,Error(err.code===1?'Izin lokasi ditolak. Izinkan lokasi untuk website ini.':err.code===2?'Perangkat belum dapat menentukan lokasi.':'GPS belum memperoleh lokasi. Coba di area terbuka.')),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+ });
+}
+async function wrcSendSOS(){
+ if(wrcSosBusy)return;
+ const u=wrcSosUser();if(!u){wrcSosStatus('Login peserta dahulu.','error');return;}
+ if(!db){wrcSosStatus('Firebase tidak tersedia. SOS tidak dikirim. Hubungi panitia langsung.','error');return;}
+ if(navigator.onLine===false){wrcSosStatus('Tidak ada internet. SOS tidak dikirim. Hubungi panitia langsung.','error');return;}
+ wrcSosBusy=true;wrcSosOwner=u.uid;wrcSosIdentity();
+ let slow=null,startedWrite=false;
+ try{
+  wrcSosStatus('Memeriksa lokasi GPS…','pending');
+  const f=await wrcGetSOSFix();
+  if(wrcSosUser()?.uid!==u.uid)throw Error('Sesi peserta berubah. SOS tidak dikirim.');
+  if(navigator.onLine===false)throw Error('Internet terputus. SOS tidak dikirim.');
+  const category=runnerCategory,name=(localStorage.getItem('wrcRunnerName')||'Peserta').slice(0,100),reason=$('wrcSosReason').value.trim().slice(0,300);
+  const ref=db.ref('sos').push();
+  wrcSosStatus('Mengirim SOS…\nAkurasi lokasi: ±'+Math.round(f.accuracy)+' m.\nMenunggu konfirmasi server.','pending');
+  startedWrite=true;
+  slow=setTimeout(()=>{wrcSosStatus('Belum ada konfirmasi server. Permintaan mungkin terkirim jika jaringan pulih. Jangan menunggu; hubungi panitia langsung.','error');},12000);
+  // A successful set() is a server acknowledgement, not proof a rescue team has seen the alert.
+  await ref.set({uid:u.uid,category,name,lat:f.lat,lng:f.lng,accuracy:f.accuracy,reason,createdAt:firebase.database.ServerValue.TIMESTAMP,status:'open'});
+  wrcSosStatus('SOS tersimpan di server.\nNomor laporan: '+ref.key+'\nBelum ada konfirmasi bahwa petugas sudah menerima atau berangkat.','ok');
+  $('wrcSosReason').value='';
+ }catch(e){
+  const raw=String(e?.code||'')+' '+String(e?.message||'');
+  if(/permission.?denied|permission_denied/i.test(raw))wrcSosStatus('Firebase menolak akses SOS (PERMISSION_DENIED). SOS tidak terkirim. Hubungi panitia; administrator perlu memeriksa Rules /sos.','error');
+  else wrcSosStatus((startedWrite?'SOS belum terkonfirmasi. ':'SOS tidak dikirim. ')+String(e?.message||e)+' Hubungi panitia langsung.','error');
+ }finally{if(slow!==null)clearTimeout(slow);wrcSosBusy=false;wrcSosIdentity();}
+}
+$('wrcSosDockBtn').addEventListener('click',wrcOpenSOS);
+$('wrcSosTrackerBtn').addEventListener('click',wrcOpenSOS);
+$('wrcSosSend').addEventListener('click',wrcSendSOS);
+$('wrcSosClose').addEventListener('click',wrcCloseSOS);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wrcSosOverlay').hidden)wrcCloseSOS();});
+function wrcViewSOS(v){
+ if(wrcSosMarker)map.removeLayer(wrcSosMarker);
+ wrcSosMarker=L.marker([v.lat,v.lng],{icon:L.divIcon({className:'wrc-sos-pin',html:'SOS',iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1500}).addTo(map).bindTooltip('SOS • '+esc(v.name||'Peserta'),{permanent:true,direction:'top'});
+ map.setView([v.lat,v.lng],17);$('proPanel').hidden=true;
+}
+function wrcRenderSOS(s){
+ if(!isCommittee())return;
+ const box=$('proAlerts');box.replaceChildren();
+ const alerts=Object.values(s.val()||{}).filter(v=>v&&RUN_CATEGORIES.includes(v.category)&&v.status==='open'&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)&&Math.abs(v.lat)<=90&&Math.abs(v.lng)<=180).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+ $('wrcSosAdminStatus').textContent=alerts.length?alerts.length+' laporan SOS terbuka':'Tidak ada laporan SOS terbuka.';
+ $('wrcSosDockBtn').textContent=alerts.length?'SOS ('+alerts.length+')':'SOS PANITIA';
+ for(const v of alerts){
+  const row=document.createElement('article');row.className='wrc-sos-row';
+  const title=document.createElement('strong');title.textContent=(v.name||'Peserta')+' • '+labelsForRoute(v.category);
+  const info=document.createElement('small');info.textContent=(v.reason||'Tanpa keterangan')+' • Akurasi ±'+Math.round(v.accuracy||0)+' m'+(Number.isFinite(v.createdAt)?' • '+new Date(v.createdAt).toLocaleString('id-ID'):'');
+  const b=document.createElement('button');b.type='button';b.textContent='LIHAT LOKASI';b.addEventListener('click',()=>wrcViewSOS(v));row.append(title,info,b);box.append(row);
+ }
+}
+let proAdminWatch=false;
+setInterval(()=>{
+ proRefresh();
+ if(!db)return;
+ if(user&&(role==='runner'||role==='committee')){
+  const path=(role==='runner'?'jeeps/':'panitia/')+user.uid;
+  if(proPresence!==path){proPresence=path;db.ref('.info/connected').on('value',s=>{if(s.val()&&proPresence===path)db.ref(path+'/status').onDisconnect().set('offline').catch(console.warn);});}
+ }
+ if(isCommittee()&&proCommittee&&!proAdminWatch){
+  proAdminWatch=true;$('wrcSosAdminStatus').textContent='Menghubungkan daftar SOS…';
+  db.ref('sos').on('value',wrcRenderSOS,e=>{
+   $('wrcSosAdminStatus').textContent='Daftar SOS tidak dapat dibaca: '+String(e.code||e.message||e);
+   $('wrcSosDockBtn').textContent='SOS • CEK AKSES';
+  });
+ }
+ if(!isCommittee()){proAdminWatch=false;$('wrcSosDockBtn').textContent='SOS DARURAT';}
+ else $('proCounts').textContent='Marker peserta aktif: '+Object.keys(liveMarkers).length;
+ if(!$('wrcSosOverlay').hidden)wrcSosIdentity();
+},2000);
 </script>
 </body></html>
 
