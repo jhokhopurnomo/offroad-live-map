@@ -88,16 +88,16 @@
 .km-pin{background:transparent;border:0;pointer-events:none}.km-pin span{display:inline-block;white-space:nowrap;background:#101c29f5;color:white;border:2px solid var(--km-color);border-radius:6px;padding:3px 6px;font:bold 11px Arial;box-shadow:0 2px 5px #0009;transform:translate(-50%,-50%)}
 .voice-panel{flex-shrink:0;background:#123047;padding:7px 12px;border-bottom:1px solid #43647a;font-size:12px}.voice-panel strong{display:block;font-size:15px;color:#fff}.voice-meta{display:flex;justify-content:space-between;font-size:10px;margin:4px 0}.voice-progress{height:4px;background:#334155;border-radius:4px}.voice-progress i{display:block;height:100%;background:#4ade80;border-radius:4px;width:0}#voiceBtn{background:#176a48}@media(max-width:600px){.voice-panel{padding:5px 8px}.voice-panel strong{font-size:12px}}.public-route{display:flex;align-items:center;gap:10px;background:#06254d;padding:7px 12px;flex-shrink:0}.public-route label{font-size:11px;font-weight:800}.public-route select{flex:1;min-width:0;background:#0b3767;color:white;padding:7px;border:1px solid #5099c8;border-radius:5px;font-weight:bold}.public-route[hidden]{display:none}.top{background:#04152c}.route-km-bar{background:#06254d}.foot{background:#04152c}.vehicle.participant-vehicle{background:#005bb5!important;box-shadow:0 0 0 3px #04152c,0 2px 8px #000b}#map{min-height:180px}</style></head><body><div id="app">
 <header class="top"><div><h1>🏃 WONOKOYO RUNNING CLUB</h1><p>LIVE GPS • 8 RUTE • TRAIL RUN • ROAD RUN</p></div><div class="top-actions"><button class="btn green header-login" id="headerLoginBtn" onclick="openRunner()">🔐 LOGIN</button><span class="pill" id="connection">BELUM LOGIN</span></div></header>
-<section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK DARI JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">🚨 PERINGATAN! ANDA KELUAR JALUR! SEGERA KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="publicRouteControl" class="public-route"><label for="publicRouteSelect">PILIH RUTE</label><select id="publicRouteSelect" onchange="selectPublicRoute(this.value)"><option value="trailrun5k">TRAIL RUN 5K</option><option value="trailrun8k">TRAIL RUN 8K</option><option value="trailrun16k">TRAIL RUN 16K</option><option value="trailrun">TRAIL RUN 20K</option><option value="roadrun5k">ROAD RUN 5K</option><option value="roadrun8k">ROAD RUN 8K</option><option value="roadrun10k">ROAD RUN 10K</option><option value="roadrun15k">ROAD RUN 15K</option><option value="all">SEMUA RUTE</option></select></div><div id="routeKmBar" class="route-km-bar"></div><section id="voicePanel" class="voice-panel hidden"><strong id="navInstruction">Menunggu GPS</strong><div class="voice-meta"><span>PROGRES RUTE: <b id="navProgress">--</b></span><span>SISA: <b id="navRemaining">--</b></span></div><div class="voice-progress"><i id="navFill"></i></div></section><div id="map"></div>
-<div id="committeeRouteControl" class="committee-route-control hidden">
+<section class="stats"><div class="stat"><small>GPS</small><strong id="gps">WAITING</strong></div><div class="stat"><small>STATUS JALUR</small><strong id="track">--</strong></div><div class="stat"><small>JARAK DARI JALUR</small><strong id="distance">-- m</strong></div><div class="stat"><small>KECEPATAN</small><strong id="speed">0 km/h</strong></div><div class="stat"><small>ELEV. GPS</small><strong id="gpsAltitude">—</strong></div></section><div id="offTrackWarning" class="offtrack-warning hidden">🚨 PERINGATAN! ANDA KELUAR JALUR! SEGERA KEMBALI KE RUTE <span id="offTrackDistance"></span></div><div id="publicRouteControl" class="public-route"><label for="publicRouteSelect">PILIH RUTE</label><select id="publicRouteSelect" onchange="selectPublicRoute(this.value)"><option value="trailrun5k">TRAIL RUN 5K</option><option value="trailrun8k">TRAIL RUN 8K</option><option value="trailrun16k">TRAIL RUN 16K</option><option value="trailrun">TRAIL RUN 20K</option><option value="roadrun5k">ROAD RUN 5K</option><option value="roadrun8k">ROAD RUN 8K</option><option value="roadrun10k">ROAD RUN 10K</option><option value="roadrun15k">ROAD RUN 15K</option><option value="all">SEMUA RUTE</option></select></div><div id="routeKmBar" class="route-km-bar"></div><section id="voicePanel" class="voice-panel hidden"><strong id="navInstruction">Menunggu GPS</strong><div class="voice-meta"><span>PROGRES RUTE: <b id="navProgress">--</b></span><span>SISA: <b id="navRemaining">--</b></span></div><div class="voice-progress"><i id="navFill"></i></div></section><div id="committeeRouteControl" class="committee-route-control hidden">
   <label for="committeeRouteSelect">PANTAU JALUR</label>
   <select id="committeeRouteSelect" onchange="selectCommitteeRoute(this.value)">
     <option value="all">SEMUA JALUR</option>
     <option value="trailrun5k">TRAIL RUN 5K</option><option value="trailrun8k">TRAIL RUN 8K</option><option value="trailrun16k">TRAIL RUN 16K</option><option value="trailrun">TRAIL RUN 20K</option><option value="roadrun5k">ROAD RUN 5K</option><option value="roadrun8k">ROAD RUN 8K</option><option value="roadrun10k">ROAD RUN 10K</option><option value="roadrun15k">ROAD RUN 15K</option>
   </select>
-</div>
+</div><div id="map"></div>
 
-<nav class="bar"><button class="btn" id="simOpen">🏃 UJI COBA 3D</button><button class="btn" id="headingBtn" onclick="toggleHeading()">🧭 ARAH OTOMATIS</button><button class="btn" id="voiceBtn" onclick="toggleVoice()">🔇 SUARA OFF</button><button class="btn gold" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ LAYAR PENUH</button><button class="btn" onclick="locateMe()">📍 LOKASI</button><button class="btn" onclick="fitRoute()">🗺️ RUTE</button><button class="btn green hidden" id="changeRouteBtn" onclick="openRunner()">🔄 GANTI RUTE</button><button class="btn gold" onclick="openCommittee()">🛡️ PANITIA</button><button class="btn hidden" id="adminNavBtn" onclick="openAdmin()">➕ TITIK</button><button class="btn gold hidden" id="routeNavBtn" onclick="openRouteManager()">🗺️ KELOLA RUTE</button><button class="btn" onclick="logoutNow()">KELUAR</button></nav><footer class="foot">WONOKOYO RUNNING CLUB • LIVE TRACKING CENTER • HYBRID MAP</footer></div>
+
+<nav class="bar"><button class="btn" id="simOpen">🏃 UJI COBA 3D</button><button class="btn" id="headingBtn" onclick="toggleHeading()">🧭 ARAH OTOMATIS</button><button class="btn" id="voiceBtn" onclick="toggleVoice()">🔇 SUARA OFF</button><button class="btn gold" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ LAYAR PENUH</button><button class="btn" onclick="locateMe()">📍 LOKASI</button><button class="btn" onclick="fitRoute()">🗺️ RUTE</button><button class="btn" id="elevationBtn" type="button">⛰ ELEVASI</button><button class="btn" id="trackerNavBtn" type="button" onclick="proOpen()">GPX &amp; TRACKER</button><button class="btn green hidden" id="changeRouteBtn" onclick="openRunner()">🔄 GANTI RUTE</button><button class="btn gold" onclick="openCommittee()">🛡️ PANITIA</button><button class="btn hidden" id="adminNavBtn" onclick="openAdmin()">➕ TITIK</button><button class="btn gold hidden" id="routeNavBtn" onclick="openRouteManager()">🗺️ KELOLA RUTE</button><button class="btn" onclick="logoutNow()">KELUAR</button></nav><footer class="foot">WONOKOYO RUNNING CLUB • LIVE TRACKING CENTER • HYBRID MAP</footer></div>
 <div id="runnerPanel" class="panel hidden"><h3 id="runnerPanelTitle">🔐 LOGIN PESERTA</h3><input id="runnerName" placeholder="Nama dan nomor BIB, contoh RUN 001"><select id="runnerCategory"><option value="trailrun5k">TRAIL RUN 5K</option><option value="trailrun8k">TRAIL RUN 8K</option><option value="trailrun16k">TRAIL RUN 16K</option><option value="trailrun">TRAIL RUN 20K</option><option value="roadrun5k">ROAD RUN 5K</option><option value="roadrun8k">ROAD RUN 8K</option><option value="roadrun10k">ROAD RUN 10K</option><option value="roadrun15k">ROAD RUN 15K</option></select><button class="btn green" onclick="joinRunner()">MASUK / GANTI RUTE</button><button class="btn" onclick="hidePanels()">TUTUP</button><p class="notice">Login menggunakan nama/nomor BIB. Saat GPS diizinkan, lokasi dan identitas peserta dikirim ke server untuk pemantauan. Nomor BIB belum diverifikasi.</p></div>
 <div id="committeePanel" class="panel hidden"><h3>🛡️ Login Panitia</h3><input id="committeeEmail" type="email" placeholder="Email panitia"><input id="committeePassword" type="password" placeholder="Password akun Firebase"><button class="btn gold" onclick="loginCommittee()">LOGIN PANITIA</button><button class="btn" onclick="hidePanels()">TUTUP</button><p class="notice">Gunakan akun Email/Password Firebase yang UID-nya sudah diizinkan di Rules.</p></div>
 <div id="adminPanel" class="panel hidden"><h3>➕ Tambah Titik Bersama</h3><p class="notice">Pilih jenis dan nama titik, lalu tekan tombol dan klik lokasi pada peta. Titik tersimpan di Firebase.</p><select id="pointType"><option value="obstacle">Obstacle</option><option value="sector">Sektor</option><option value="marshal">Marshal</option><option value="checkpoint">Checkpoint</option><option value="assistance">Titik bantuan</option></select><input id="pointName" placeholder="Nama titik, contoh SEKTOR A — TANJAKAN BATU"><textarea id="pointNote" rows="2" placeholder="Keterangan (opsional)"></textarea><button class="btn green" onclick="enablePointPlacement()">KLIK PETA UNTUK MENEMPATKAN</button><button class="btn" onclick="hidePanels()">TUTUP</button></div>
@@ -421,6 +421,7 @@ function startGPS(){
     $('speed').textContent=((c.speed||0)*3.6).toFixed(1)+' km/h';
     if(role==='runner')updateOffTrackWarning(dist);
     updateVoiceNav(c);
+    window.wrcElevation?.onGps(c,pos.timestamp);
     if(!vehicleMarker)vehicleMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="vehicle participant-vehicle">'+'🏃'+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).addTo(map);
     else {vehicleMarker.setLatLng([lat,lng]);const e=vehicleMarker.getElement();if(e)e.querySelector('.participant-vehicle').textContent='🏃';}
     if(!accuracyCircle)accuracyCircle=L.circle([lat,lng],{radius:c.accuracy||10,color:'#1685ff',fillOpacity:.08}).addTo(map);
@@ -436,7 +437,7 @@ function startGPS(){
     }
     if(follow)map.setView([lat,lng],17);
   },async err=>{
-    $('gps').textContent='GPS ERROR';
+    $('gps').textContent='GPS ERROR';window.wrcElevation?.clearGps();
     if(role==='runner'&&user){try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}}
     if(role==='committee'&&user){try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}}
     if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}
@@ -447,7 +448,7 @@ function startGPS(){
 
 function distanceToRoute(lat,lng,category=runnerCategory){const rc=categoryCoords(category);let min=Infinity;for(let i=0;i<rc.length-1;i++){const a=[rc[i][1],rc[i][0]],b=[rc[i+1][1],rc[i+1][0]],mean=lat*Math.PI/180,x=(lng-a[1])*111320*Math.cos(mean),y=(lat-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(mean),dy=(b[1]-a[0])*111320,t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-t*dx,y-t*dy);if(d<min)min=d}return min}
 function locateMe(){if(role==='runner'){headingMode=true;headingLabel();headingWasCentered=false;}if(currentPosition)map.setView([currentPosition.lat,currentPosition.lng],17);else startGPS()}function fitRoute(){pauseHeading();map.fitBounds(L.featureGroup(RUN_CATEGORIES.map(c=>routeLayers[c]).filter(Boolean)).getBounds(),{padding:[35,35]})}function openAdmin(){if(!isCommittee())return alert('Fitur titik hanya untuk panitia. Login panitia terlebih dahulu.');show('adminPanel')}function enablePointPlacement(){if(!isCommittee())return;const name=$('pointName').value.trim();if(!name)return alert('Isi nama titik dahulu.');placing=true;hidePanels();alert('Klik posisi titik pada peta untuk menyimpan.')}map.on('click',async e=>{if(!placing)return;placing=false;const point={type:$('pointType').value,label:$('pointName').value.trim(),note:$('pointNote').value.trim(),lat:e.latlng.lat,lng:e.latlng.lng,createdAt:Date.now(),createdBy:user.uid};try{await db.ref('obstacles').push(point);$('pointName').value='';$('pointNote').value='';alert('Titik tersimpan dan dibagikan ke perangkat yang terhubung.')}catch(err){alert('Gagal menyimpan titik: '+err.message)}});
-async function logoutNow(){proCleanup();resetHeading();headingMode=true;headingLabel();if(voiceOn)toggleVoice();navState=null;$('voicePanel').classList.add('hidden');if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(user&&role==='runner')try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}if(user&&role==='committee')try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}if(auth)await auth.signOut();user=null;role=null;$('headerLoginBtn').classList.remove('hidden');setCommitteeButtons(false);currentPosition=null;offTrackCount=0;offTrackAlarmActive=false;if($('offTrackWarning'))$('offTrackWarning').classList.add('hidden');if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null}$('gps').textContent='WAITING';mapRouteMode='public';committeeRouteFilter='all';$('committeeRouteControl').classList.add('hidden');renderAllRoutes(false);$('connection').textContent='BELUM LOGIN'}async function toggleFullscreen(){
+async function logoutNow(){proCleanup();resetHeading();headingMode=true;headingLabel();if(voiceOn)toggleVoice();navState=null;$('voicePanel').classList.add('hidden');if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(user&&role==='runner')try{await db.ref('jeeps/'+user.uid+'/status').set('offline')}catch(e){}if(user&&role==='committee')try{await db.ref('panitia/'+user.uid+'/status').set('offline')}catch(e){}if(auth)await auth.signOut();user=null;role=null;$('headerLoginBtn').classList.remove('hidden');setCommitteeButtons(false);currentPosition=null;offTrackCount=0;offTrackAlarmActive=false;if($('offTrackWarning'))$('offTrackWarning').classList.add('hidden');if(vehicleMarker){map.removeLayer(vehicleMarker);vehicleMarker=null}if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null}$('gps').textContent='WAITING';window.wrcElevation?.clearGps();mapRouteMode='public';committeeRouteFilter='all';$('committeeRouteControl').classList.add('hidden');renderAllRoutes(false);$('connection').textContent='BELUM LOGIN'}async function toggleFullscreen(){
   const target=document.documentElement;
   try{
     if(!document.fullscreenElement){
@@ -490,12 +491,12 @@ function pause(){playing=false;if(avatar)avatar.getElement().classList.remove('r
 function open(){el('simOverlay').hidden=false;el('simRoute').replaceChildren(...Object.keys(routeColors).map(c=>new Option(c==='trailrun'?'TRAIL RUN 20K':labelsForRoute(c),c)));el('simRoute').value=activeCategory;try{if(!window.maplibregl)throw Error('Library peta tidak tersedia');m=new maplibregl.Map({container:'simMap',center:categoryCoords(activeCategory)[0],zoom:15,maxPitch:80,style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri and contributors'},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Elevation: AWS Open Data / Mapzen'}},layers:[{id:'sat',type:'raster',source:'sat'}]}});m.addControl(new maplibregl.NavigationControl());m.on('error',e=>notice('Sebagian data peta gagal dimuat. Periksa internet.'));m.on('load',()=>{ready=true;try{m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});terrainOK=true}catch(e){terrainOK=false}const empty={type:'FeatureCollection',features:[]};m.addSource('simLine',{type:'geojson',data:empty});m.addLayer({id:'simRouteEdge',type:'line',source:'simLine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#111827','line-width':['interpolate',['linear'],['zoom'],12,4,19,18],'line-opacity':.85}});m.addLayer({id:'simRouteLine',type:'line',source:'simLine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#a855f7','line-width':['interpolate',['linear'],['zoom'],12,2,19,12]}});m.addSource('simDot',{type:'geojson',data:empty});m.addLayer({id:'simDotLayer',type:'circle',source:'simDot',paint:{'circle-radius':0,'circle-color':'#fff','circle-stroke-color':'#7138b5','circle-stroke-width':0}});loadRoute();notice('SIMULASI — bukan GPS asli. '+'Karakter 3D prosedural; ukuran diperbesar untuk kamera jauh. Medan dapat dilebihkan secara visual.')})}catch(e){notice('Simulator tidak dapat dibuka: '+e.message)}}
 el('simTerrain').oninput=()=>{if(m&&ready&&terrainOK)m.setTerrain({source:'dem',exaggeration:Number(el('simTerrain').value)});};el('simQuality').onchange=()=>{const q=el('simQuality').value;el('simTerrain').value={low:1,medium:1.2,high:1.5,ultra:2}[q];el('simTerrain').oninput();if(m&&ready){m.setPaintProperty('simRouteEdge','line-opacity',q==='low'?0:.85);m.setPaintProperty('sat','raster-resampling',q==='low'?'nearest':'linear');}if(shadow)shadow.visible=q!=='low';};el('simOpen').onclick=open;el('simClose').onclick=()=>{pause();ready=false;if(avatar){avatar.remove();avatar=null}if(m){m.remove();m=null}disposeModel();smoothAngle=null;if(renderer){renderer.dispose();renderer=null}el('simOverlay').hidden=true};el('simRoute').onchange=()=>{pause();loadRoute()};el('simPlay').onclick=()=>{if(!ready)return;if(playing){pause();return}if(dist>=total){dist=0;km=0}playing=true;last=0;el('simPlay').textContent='⏸ JEDA';say('Simulasi rute dimulai');raf=requestAnimationFrame(tick)};el('simReset').onclick=()=>{pause();dist=0;km=0;update(true)};el('simProgress').oninput=()=>{dist=total*Number(el('simProgress').value)/1000;km=Math.floor(dist/1000);update()};el('simCamera').onchange=()=>update(true);el('simVoice').onclick=()=>{voice=!voice;el('simVoice').textContent=voice?'🔊 Suara':'🔇 Suara';say('Suara simulasi aktif')};})();
 </script>
-<style>#proDock{position:fixed;right:8px;bottom:90px;z-index:1000;display:grid;gap:5px}#proDock button,#proPanel button{padding:9px;border:1px solid #64748b;border-radius:8px;background:#17283b;color:white;font-weight:bold}#proPanel{position:fixed;inset:auto 8px 8px 8px;max-height:65vh;overflow:auto;z-index:3000;background:#101c2c;color:white;padding:14px;border-radius:12px}#proPanel[hidden]{display:none}#proPanel select{max-width:100%;padding:8px}#proPanel pre{white-space:pre-wrap}</style>
-<div id="proDock"><button onclick="proOpen()">GPX & TRACKER</button></div><section id="proPanel" hidden><button onclick="this.parentNode.hidden=true">TUTUP</button><h3>WRC RUN TRACKER</h3><div id="proNet"></div><pre id="proMetrics">Aktifkan GPS untuk statistik.</pre><label>Rute GPX <select id="proRoute"></select></label><button onclick="proGPX(false)">DOWNLOAD GPX</button><button onclick="proGPX(true)">SHARE GPX</button><div id="proCommand" hidden><h3>Command Center</h3><pre id="proCounts"></pre></div><small>GPS browser tidak dijamin aktif saat layar terkunci.</small></section>
+<style>#proPanel button{padding:9px;border:1px solid #64748b;border-radius:8px;background:#17283b;color:white;font-weight:bold}#proPanel{position:fixed;inset:auto 8px 8px 8px;max-height:65vh;overflow:auto;z-index:3000;background:#101c2c;color:white;padding:14px;border-radius:12px}#proPanel[hidden]{display:none}#proPanel select{max-width:100%;padding:8px}#proPanel pre{white-space:pre-wrap}</style>
+<section id="proPanel" hidden><button onclick="this.parentNode.hidden=true">TUTUP</button><h3>WRC RUN TRACKER</h3><div id="proNet"></div><pre id="proMetrics">Aktifkan GPS untuk statistik.</pre><label>Rute GPX <select id="proRoute"></select></label><button onclick="proGPX(false)">DOWNLOAD GPX</button><button onclick="proGPX(true)">SHARE GPX</button><div id="proCommand" hidden><h3>Command Center</h3><pre id="proCounts"></pre></div><small>GPS browser tidak dijamin aktif saat layar terkunci.</small></section>
 <script>
 function proCleanup(){if(typeof proCommon==='undefined')return;if(db){for(const path of ['jeeps','panitia','obstacles','.info/connected',...Object.keys(routeColors).map(c=>'settings/routes/'+c)])db.ref(path).off();}proCommon=false;proCommittee=false;proPresence=null;proLast=0;proFix=null;proStart=0;proMeters=0;proPrev=null;for(const group of [liveMarkers,panitiaMarkers,pointMarkers])for(const k of Object.keys(group)){map.removeLayer(group[k]);delete group[k];}if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;} }
 function proStats(c){if(role!=='runner'||c.accuracy>40)return;const now=Date.now(),p=L.latLng(c.latitude,c.longitude);if(!proStart)proStart=now;if(proPrev){const d=p.distanceTo(proPrev.p),dt=(now-proPrev.t)/1000;if(d>=Math.max(4,c.accuracy*.35)&&dt>0&&d/dt<25){proMeters+=d;proPrev={p,t:now};}else if(dt>60)proPrev={p,t:now};}else proPrev={p,t:now};}
-function proOpen(){const el=$('proRoute');el.replaceChildren(...Object.keys(routeColors).map(c=>new Option(labelsForRoute(c),c)));el.value=activeCategory;$('proPanel').hidden=false;proRefresh();}
+function proOpen(){window.wrcElevation?.close();const el=$('proRoute');el.replaceChildren(...Object.keys(routeColors).map(c=>new Option(labelsForRoute(c),c)));el.value=activeCategory;$('proPanel').hidden=false;proRefresh();}
 function proRefresh(){ $('proNet').textContent=navigator.onLine?'Jaringan tersedia (belum menjamin server terhubung)':'OFFLINE — GPS lokal saja';const sec=proStart?(Date.now()-proStart)/1000:0,pace=proMeters>20?sec/(proMeters/1000):0;const rem=navState&&navState.progress!==null?Math.max(0,navState.total-navState.progress):null;$('proMetrics').textContent='GPS: '+(proFix?'±'+Math.round(proFix.accuracy)+' m':'belum tersedia')+'\nJarak GPS estimasi: '+(proMeters/1000).toFixed(2)+' km\nDurasi: '+Math.floor(sec/60)+' menit\nPace rata-rata: '+(pace?Math.floor(pace/60)+':'+String(Math.floor(pace%60)).padStart(2,'0')+' /km':'—')+'\nEstimasi sisa waktu: '+(rem!==null&&pace?Math.round(rem/1000*pace/60)+' menit':'—');$('proCommand').hidden=!isCommittee();}
 async function proGPX(share){const c=$('proRoute').value,name=labelsForRoute(c),xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Wonokoyo Running Club" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+name+'</name><trkseg>'+categoryCoords(c).map(p=>'<trkpt lat="'+Number(p[1])+'" lon="'+Number(p[0])+'"/>').join('')+'</trkseg></trk></gpx>';const f=new File([xml],name.replaceAll(' ','_')+'.gpx',{type:'application/gpx+xml'});if(share&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return;}}const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 setInterval(()=>{
@@ -507,6 +508,251 @@ setInterval(()=>{
  }
  if(isCommittee())$('proCounts').textContent='Marker peserta aktif: '+Object.keys(liveMarkers).length;
 },2000);
+</script>
+
+<style>
+/* Mobile: all primary controls are in a responsive grid, never floating over one another. */
+.stats{grid-template-columns:repeat(5,minmax(0,1fr));flex-shrink:0}
+.stats .stat{min-width:0}.stats .stat small{white-space:normal;line-height:1.15}.stats .stat strong{overflow-wrap:anywhere}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;flex-shrink:0;overflow:auto;max-height:38dvh;justify-content:center}
+.bar .btn{flex:1 1 auto;white-space:normal;min-width:0;min-height:40px}
+#trackerNavBtn{background:#145b88}#elevationBtn{background:#126d73}
+.committee-route-control{position:static;z-index:auto;display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0;box-shadow:none;border-radius:0;padding:5px 10px;background:#15263b;border:0;border-bottom:1px solid #52657a}
+.committee-route-control label{margin:0;white-space:nowrap;font-size:10px}.committee-route-control select{flex:1;min-width:0;width:auto;font-size:12px}
+#elevationPanel[hidden],#elevContent[hidden]{display:none!important}
+#elevationPanel{position:fixed;inset:0;z-index:3500;background:#061222b0;padding:10px;display:flex;align-items:center;justify-content:center;color:white}
+.elev-card{width:min(680px,100%);max-height:94dvh;overflow:auto;background:#101e30;border:1px solid #45637d;border-top:4px solid #00a8f3;border-radius:13px;box-shadow:0 15px 45px #000a;padding:16px;font-size:13px}
+.elev-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.elev-title h2{font-size:19px;margin:0}.elev-title button,.elev-form button{min-height:36px;background:#243e56;color:white;border:1px solid #57758e;border-radius:7px;padding:7px 10px;font-weight:bold;cursor:pointer}.elev-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:7px}.elev-form label{font-size:11px;color:#c5d9eb;font-weight:700;display:block}.elev-form select{display:block;width:100%;padding:9px 6px;border-radius:7px;background:#172e45;color:white;margin-top:5px;border:1px solid #57758e;font-weight:bold;font-size:12px}.elev-form button:disabled{opacity:.55;cursor:wait}
+#elevStatus{font-size:12px;line-height:1.4;margin:12px 0;color:#b8d8f0}#elevStatus[data-kind="error"]{color:#fca5a5}
+.elev-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.elev-metrics>div{background:#192f46;padding:10px 6px;border-radius:7px;min-width:0}.elev-metrics small{display:block;color:#acd1e6;font-size:10px}.elev-metrics b{display:block;font-size:16px;margin-top:6px;overflow-wrap:anywhere}.elev-metrics>div:first-child b{color:#78e4a4}.elev-metrics>div:nth-child(2) b{color:#8bd8ff}
+#elevChart{display:block;width:100%;height:200px;background:#0b1727;border-radius:8px;cursor:crosshair;touch-action:pan-y}.elev-card #elevSeek{display:block;width:100%;margin:10px 0;accent-color:#00a8f3}
+#elevCursor,#elevRunner,#elevGps{font-size:12px;color:#c8e3f2;margin:8px 0;line-height:1.4}#elevCursor{color:white;font-weight:700}#elevRunner{color:#5dd6ff}.elev-note{font-size:11px;line-height:1.45;color:#99b3c9;margin:12px 0 0}.elev-note a{color:#8edbff}
+@media(max-width:700px){
+ .bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;max-height:40dvh;justify-content:stretch;align-items:stretch}
+ .bar .btn,#fullscreenBtn{min-width:0!important;max-width:none;min-height:35px;width:100%;font-size:10px;line-height:1.13;padding:6px 3px;border-radius:6px;flex:none;overflow-wrap:anywhere}
+ .stats .stat small{font-size:7px}.stats .stat strong{font-size:10px}
+ #map{min-height:125px}.committee-route-control label{font-size:9px}
+ .elev-card{padding:12px;max-height:95dvh}.elev-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.elev-metrics b{font-size:15px}#elevChart{height:165px}
+}
+@media(max-height:550px) and (max-width:700px){.bar{max-height:34dvh}.bar .btn,#fullscreenBtn{min-height:30px;font-size:9px}#map{min-height:90px}}
+</style>
+
+<div id="elevationPanel" hidden>
+ <section class="elev-card" role="dialog" aria-modal="true" aria-labelledby="elevTitle">
+  <div class="elev-title"><h2 id="elevTitle">PROFIL ELEVASI</h2><button id="elevClose" type="button">TUTUP</button></div>
+  <div class="elev-form"><label for="elevRoute">Rute<select id="elevRoute"></select></label><button id="elevReload" type="button">Muat ulang</button></div>
+  <p id="elevGps" role="status">GPS perangkat: belum tersedia</p>
+  <p id="elevStatus" role="status" aria-live="polite"></p>
+  <div id="elevContent" hidden>
+   <div class="elev-metrics"><div><small>TANJAKAN (D+)</small><b id="elevGain">—</b></div><div><small>TURUNAN (D−)</small><b id="elevLoss">—</b></div><div><small>TERENDAH</small><b id="elevMin">—</b></div><div><small>TERTINGGI</small><b id="elevMax">—</b></div></div>
+   <p>Jarak profil: <strong id="elevDistance">—</strong></p>
+   <canvas id="elevChart" role="img" aria-label="Grafik ketinggian terrain terhadap jarak rute. Gunakan slider untuk membaca elevasi pada kilometer tertentu."></canvas>
+   <label for="elevSeek">Telusuri kilometer</label><input id="elevSeek" type="range" min="0" max="0" value="0" step="1">
+   <div id="elevCursor"></div><div id="elevRunner"></div>
+  </div>
+  <p class="elev-note">Ketinggian rute merupakan estimasi permukaan terrain, berbeda dengan pembacaan GPS perangkat. D+ dan D− dihitung dari profil yang dihaluskan. Data: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">AWS Open Data / Mapzen Terrain Tiles</a>. Tidak menggantikan survei lintasan resmi.</p>
+ </section>
+</div>
+
+<script>
+// Elevation profile: public route terrain only (not the participant's location).
+(() => {
+ const el=id=>document.getElementById(id), Z=15, N=2**Z, TILE_LIMIT=128;
+ const tileCache=new Map(), profiles=new WeakMap();
+ let current=null,requestId=0,liveFix=null,lastRedraw=0,returnFocus=null;
+ function meters(a,b){
+  const r=Math.PI/180,dy=(b[1]-a[1])*r,dx=(b[0]-a[0])*r;
+  return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(dy/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dx/2)**2)));
+ }
+ function sample(coords){
+  if(!Array.isArray(coords)||coords.length<2)throw Error('Rute belum memiliki cukup titik.');
+  const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+meters(coords[i-1],coords[i]));
+  const total=cum.at(-1);if(!Number.isFinite(total)||total<=0)throw Error('Jarak rute tidak valid.');
+  const count=Math.max(1,Math.min(900,Math.ceil(total/30))), samples=[];
+  let j=1;
+  for(let i=0;i<=count;i++){
+   const d=total*i/count;
+   while(j<cum.length-1&&cum[j]<d)j++;
+   const a=coords[j-1],b=coords[j],f=(d-cum[j-1])/(cum[j]-cum[j-1]||1);
+   samples.push({d,lng:a[0]+(b[0]-a[0])*f,lat:a[1]+(b[1]-a[1])*f});
+  }
+  return {total,samples,step:total/count};
+ }
+ function tilePosition(lng,lat){
+  lat=Math.max(-85.05112878,Math.min(85.05112878,lat));
+  const r=lat*Math.PI/180;
+  const x=Math.max(0,Math.min(N-1e-8,(lng+180)/360*N));
+  const y=Math.max(0,Math.min(N-1e-8,(1-Math.asinh(Math.tan(r))/Math.PI)/2*N));
+  const tx=Math.floor(x),ty=Math.floor(y);
+  return {tx,ty,key:tx+'/'+ty,u:x-tx,v:y-ty};
+ }
+ async function readTile(tx,ty) {
+  const key=tx+'/'+ty;
+  if(tileCache.has(key))return tileCache.get(key);
+  const task=(async()=>{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   let img=null,url=null;
+   try{
+    const res=await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+Z+'/'+tx+'/'+ty+'.png',{mode:'cors',credentials:'omit',signal:controller.signal});
+    if(!res.ok)throw Error('Terrain HTTP '+res.status);
+    const blob=await res.blob();
+    try{if(typeof createImageBitmap==='function')img=await createImageBitmap(blob,{colorSpaceConversion:'none'});}catch(e){}
+    if(!img){
+     url=URL.createObjectURL(blob);
+     img=await new Promise((resolve,reject)=>{
+      const im=new Image(),t=setTimeout(()=>reject(Error('Terrain decode timeout')),8000);
+      im.onload=()=>{clearTimeout(t);resolve(im);};im.onerror=()=>{clearTimeout(t);reject(Error('Gambar terrain tidak dapat dibaca'));};im.src=url;
+     });
+    }
+    const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+    if(!canvas.width||!canvas.height)throw Error('Data terrain kosong.');
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)throw Error('Perangkat tidak dapat membaca terrain.');
+    ctx.drawImage(img,0,0);
+    return {width:canvas.width,height:canvas.height,rgba:ctx.getImageData(0,0,canvas.width,canvas.height).data};
+   }finally{clearTimeout(timer);if(img?.close)img.close();if(url)URL.revokeObjectURL(url);}
+  })();
+  tileCache.set(key,task);
+  if(tileCache.size>TILE_LIMIT)tileCache.delete(tileCache.keys().next().value);
+  try{return await task;}catch(e){if(tileCache.get(key)===task)tileCache.delete(key);throw e;}
+ }
+ function decode(tile,t){
+  const x=Math.min(tile.width-1,Math.max(0,Math.floor(t.u*tile.width))),y=Math.min(tile.height-1,Math.max(0,Math.floor(t.v*tile.height)));
+  const i=4*(y*tile.width+x),a=tile.rgba;
+  if(!a[i+3])throw Error('Titik terrain kosong.');
+  return a[i]*256+a[i+1]+a[i+2]/256-32768;
+ }
+ function summarize(route,raw){
+  // Gentle three-sample smoothing reduces small raster fluctuations.
+  const points=route.samples.map((p,i)=>({...p,h:i===0||i===raw.length-1?raw[i]:(raw[i-1]+2*raw[i]+raw[i+1])/4}));
+  let gain=0,loss=0,min=Infinity,max=-Infinity;
+  for(let i=0;i<points.length;i++){
+   const h=points[i].h;if(!Number.isFinite(h))throw Error('Elevasi tidak valid.');
+   min=Math.min(min,h);max=Math.max(max,h);
+   if(i){const delta=h-points[i-1].h;if(delta>0)gain+=delta;else loss-=delta;}
+  }
+  return {points,total:route.total,step:route.step,gain,loss,min,max};
+ }
+ async function loadProfile(coords,notify){
+  if(profiles.has(coords))return profiles.get(coords);
+  const r=sample(coords),positions=r.samples.map(p=>tilePosition(p.lng,p.lat)),unique=new Map();
+  positions.forEach(p=>unique.set(p.key,p));
+  if(unique.size>TILE_LIMIT)throw Error('Rute terlalu luas untuk profil ini.');
+  const tiles=new Map(),all=[...unique.values()];
+  for(let i=0;i<all.length;i+=4){
+   await Promise.all(all.slice(i,i+4).map(async p=>tiles.set(p.key,await readTile(p.tx,p.ty))));
+   notify(tiles.size,all.length);
+  }
+  const profile=summarize(r,positions.map(p=>decode(tiles.get(p.key),p)));
+  profiles.set(coords,profile);
+  return profile;
+ }
+ const round=n=>Math.round(n).toLocaleString('id-ID')+' m',km=n=>(n/1000).toFixed(2).replace('.',',')+' km';
+ const setStatus=(t,kind='info')=>{el('elevStatus').textContent=t;el('elevStatus').dataset.kind=kind;};
+ function selectedRoute(){
+  if(role==='runner')return runnerCategory;
+  if(role==='committee'&&RUN_CATEGORIES.includes(committeeRouteFilter))return committeeRouteFilter;
+  return RUN_CATEGORIES.includes(activeCategory)?activeCategory:RUN_CATEGORIES[0];
+ }
+ function close(){
+  if(el('elevationPanel').hidden)return;
+  requestId++;el('elevationPanel').hidden=true;current=null;
+  if(returnFocus?.focus)returnFocus.focus();
+ }
+ function open(){
+  returnFocus=document.activeElement;
+  el('proPanel').hidden=true;hidePanels();
+  const select=el('elevRoute');
+  select.replaceChildren(...RUN_CATEGORIES.map(c=>new Option(labelsForRoute(c),c)));
+  select.value=selectedRoute();el('elevationPanel').hidden=false;
+  el('elevClose').focus();el('elevGps').textContent=gpsText();refresh();
+ }
+ function gpsText(){
+  if(!liveFix||Date.now()-liveFix.time>60000)return 'GPS perangkat: belum tersedia';
+  if(liveFix.alt===null)return 'GPS perangkat: ketinggian tidak diberikan oleh perangkat';
+  return 'GPS perangkat: '+round(liveFix.alt)+(liveFix.accuracy===null?'':' (akurasi vertikal ±'+round(liveFix.accuracy)+')');
+ }
+ async function refresh(){
+  const id=++requestId,cat=el('elevRoute').value;
+  if(!RUN_CATEGORIES.includes(cat))return;
+  const coords=categoryCoords(cat);
+  current=null;el('elevContent').hidden=true;el('elevReload').disabled=true;
+  setStatus('Memuat elevasi terrain untuk '+labelsForRoute(cat)+'…');
+  try{
+   if(navigator.onLine===false&&!profiles.has(coords))throw Error('Internet tidak tersedia.');
+   const p=await loadProfile(coords,(n,t)=>{if(id===requestId)setStatus('Memuat terrain '+n+' dari '+t+' tile…');});
+   if(id!==requestId||el('elevationPanel').hidden)return;
+   if(coords!==categoryCoords(cat)){refresh();return;}
+   current={cat,coords,p,selected:0};
+   el('elevGain').textContent='+'+round(p.gain);el('elevLoss').textContent='−'+round(p.loss);
+   el('elevMin').textContent=round(p.min);el('elevMax').textContent=round(p.max);
+   el('elevDistance').textContent=km(p.total);
+   el('elevSeek').max=String(p.points.length-1);el('elevSeek').value='0';
+   setStatus('Profil terrain • sampel sekitar '+Math.round(p.step)+' m • estimasi');
+   el('elevContent').hidden=false;draw();
+  }catch(e){if(id===requestId)setStatus('Elevasi belum dapat dimuat. '+(navigator.onLine===false?'Periksa internet.':'Periksa internet atau akses server terrain, lalu tekan Muat ulang.'),'error');console.warn('Elevasi:',e);}
+  finally{if(id===requestId)el('elevReload').disabled=false;}
+ }
+ function profilePoint(d){
+  const a=current.p.points,idx=Math.max(0,Math.min(a.length-1,Math.round(d/current.p.total*(a.length-1))));return a[idx];
+ }
+ function runnerPoint(){
+  if(!current||!liveFix||Date.now()-liveFix.time>60000||liveFix.horizontal>50||role==='committee')return null;
+  const n=navState;
+  if(!n||n.cat!==current.cat||n.coords!==current.coords||n.progress===null||!Number.isFinite(n.progress)||n.off>0)return null;
+  return profilePoint(n.progress);
+ }
+ function draw(){
+  if(!current||el('elevationPanel').hidden)return;
+  const {p}=current,canvas=el('elevChart'),w=Math.max(200,canvas.clientWidth),h=canvas.clientHeight||180,ratio=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(ratio,0,0,ratio,0,0);
+  const l=45,r=13,t=15,b=30,x=d=>l+(w-l-r)*d/p.total;
+  const rawRange=p.max-p.min,pad=Math.max(5,rawRange*.09),lo=p.min-pad,hi=p.max+pad;
+  const y=v=>t+(h-t-b)*(hi-v)/(hi-lo),base=h-b;
+  ctx.clearRect(0,0,w,h);ctx.font='10px Arial';ctx.textBaseline='middle';ctx.strokeStyle='#314b66';ctx.fillStyle='#c1d4e6';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(l,yy);ctx.lineTo(w-r,yy);ctx.stroke();ctx.textAlign='right';ctx.fillText(Math.round(v)+' m',l-5,yy);}
+  const a=p.points,routeColor=routeColors[current.cat]||'#5ed3ff';
+  ctx.beginPath();ctx.moveTo(x(0),base);for(const q of a)ctx.lineTo(x(q.d),y(q.h));ctx.lineTo(x(p.total),base);ctx.closePath();
+  const gradient=ctx.createLinearGradient(0,t,0,base);gradient.addColorStop(0,'rgba(0,168,243,.42)');gradient.addColorStop(1,'rgba(0,168,243,.05)');ctx.fillStyle=gradient;ctx.fill();
+  ctx.beginPath();a.forEach((q,i)=>i===0?ctx.moveTo(x(q.d),y(q.h)):ctx.lineTo(x(q.d),y(q.h)));ctx.strokeStyle=routeColor;ctx.lineWidth=2;ctx.stroke();
+  ctx.textBaseline='top';ctx.fillStyle='#c1d4e6';ctx.textAlign='center';
+  for(let i=0;i<=4;i++){const d=p.total*i/4;ctx.fillText((d/1000).toFixed(i===0?0:1)+' km',x(d),base+8);}
+  function dot(q,color){ctx.beginPath();ctx.moveTo(x(q.d),t);ctx.lineTo(x(q.d),base);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.arc(x(q.d),y(q.h),4,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+  const point=a[current.selected]||a[0],runner=runnerPoint();
+  dot(point,'#ffffff');if(runner)dot(runner,'#48dfff');
+  el('elevCursor').textContent=km(point.d)+' • '+round(point.h)+' (terrain)';
+  el('elevRunner').textContent=runner?'Posisi pada rute: '+km(runner.d)+' • '+round(runner.h)+' (estimasi terrain)':'Posisi pada profil: menunggu GPS di rute yang dipilih';
+ }
+ function onGps(c,timestamp){
+  const alt=Number.isFinite(c.altitude)?c.altitude:null,accuracy=Number.isFinite(c.altitudeAccuracy)?c.altitudeAccuracy:null;
+  liveFix={alt,accuracy,horizontal:c.accuracy,time:Number(timestamp)||Date.now()};
+  updateGpsLabel();
+  if(current&&Date.now()-lastRedraw>900){lastRedraw=Date.now();draw();}
+ }
+ function updateGpsLabel(){
+  const valid=liveFix&&Date.now()-liveFix.time<=60000;
+  el('gpsAltitude').textContent=valid&&liveFix.alt!==null?Math.round(liveFix.alt)+' m':'—';
+  el('gpsAltitude').title=valid&&liveFix.alt!==null?gpsText():'Ketinggian GPS belum tersedia';
+  el('elevGps').textContent=gpsText();
+ }
+ function clearGps(){liveFix=null;updateGpsLabel();if(current)draw();}
+ el('elevationBtn').addEventListener('click',open);
+ el('elevClose').addEventListener('click',close);
+ el('elevRoute').addEventListener('change',refresh);
+ el('elevReload').addEventListener('click',refresh);
+ el('elevSeek').addEventListener('input',()=>{if(current){current.selected=Number(el('elevSeek').value);draw();}});
+ el('elevChart').addEventListener('pointerdown',e=>{
+  if(!current)return;const rect=e.currentTarget.getBoundingClientRect(),fraction=Math.min(1,Math.max(0,(e.clientX-rect.left-45)/(rect.width-58)));
+  current.selected=Math.round(fraction*(current.p.points.length-1));el('elevSeek').value=String(current.selected);draw();
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('elevationPanel').hidden)close();});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>draw()).observe(el('elevChart'));
+ else window.addEventListener('resize',draw);
+ setInterval(()=>{updateGpsLabel();if(current){if(current.coords!==categoryCoords(current.cat))refresh();else draw();}},3000);
+ window.wrcElevation={onGps,clearGps,close};
+})();
+
 </script>
 </body></html>
 
